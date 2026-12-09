@@ -1,0 +1,59 @@
+# 🏟️ Today's Games — daily Instagram "interesting facts" account
+
+A second Instagram account, separate from the Korean Fables one. Every day it posts one
+carousel: **today's matches** (results that finished overnight KST + tonight's fixtures)
+with 2–3 interesting facts per game.
+
+Leagues: ⚽ EPL · La Liga · Ligue 1 · 🏀 NBA · ⚾ MLB · KBO *(KBO: data source still TODO, see context-notes)*
+
+## Plan
+
+```
+ESPN public JSON ──▶ sports/fetch.py ──▶ build/<date>/games.json   (normalized, KST windows)
+games.json       ──▶ sports/kit.py   ──▶ build/<date>/01-cover.jpg … NN-game.jpg + caption.txt
+                      └─ facts: templated Korean lines (+ optional OpenAI polish when OPENAI_API_KEY is set)
+kit              ──▶ sports/publish.py ──▶ Instagram Graph API carousel (only when IG_* secrets exist)
+```
+
+* **Data**: ESPN's public scoreboard endpoints (no key). They carry scores, scorers with minutes,
+  quarter scores, team records/form, stat leaders, odds, broadcasters and a recap headline.
+* **"Today" = KST.** The post is built at 11:00 UTC (20:00 KST): NBA day games are over, last night's European
+  matches are over, and tonight's European kick-offs are still ahead.
+  * results = finished games that kicked off in the last 24 h
+  * previews = games starting between now and 09:00 KST tomorrow (Europe's late kick-offs)
+* **Layout**: 1080×1350 (4:5). Cover + up to 9 game cards (Instagram allows 10 slides). Extra games
+  go into the caption as a text list.
+* **Posting**: GitHub Actions uploads the kit as an artifact every day. If `IG_USER_ID` and
+  `IG_ACCESS_TOKEN` secrets exist, it also commits the images to `sports/posts/<date>/` (needed for
+  public URLs) and publishes the carousel automatically.
+
+## Direction (2026-12-07): unusual facts, not a results recap
+
+The account's hook is **what could happen tonight**, e.g. "Haaland, 1골이면 프리미어리그 역대 득점
+공동 19위 · Nicolas Anelka(125골)와 동률". `sports/milestones.py` finds these from ESPN career stats
+plus the all-time tables in `sports/data/alltime.json`.
+
+Status: the engine prints facts; **cards and the daily job still build the older results carousel**.
+All-time tables are generated from sources (PL, NBA, MLB); La Liga and Ligue 1 are unverified and
+skipped. See `context-notes.md` for how the tables were built and what is not yet checked.
+
+```bash
+python3 sports/milestones.py 2026-12-12T06:00Z   # dry run: list tonight's possible milestones
+```
+
+## Run it
+
+```bash
+pip install pillow
+python3 sports/daily.py --dry-run           # today's record-watch kit → sports/build/<date>/ (no state written)
+python3 sports/daily.py --results           # the older results-recap carousel
+python3 sports/daily.py --now 2026-12-07T06:00Z   # rebuild for a given moment (testing)
+```
+
+## Account setup (once, by hand)
+
+1. Instagram → add account → new account (business email). Switch to **Professional → Creator**.
+2. Set `HANDLE` in `sports/config.py` to the new handle (it is printed on every card).
+3. For auto-publish: connect the account to a Facebook Page (Accounts Center), create a Meta
+   developer app with `instagram_basic` + `instagram_content_publish`, get a long-lived token,
+   then add repo secrets `IG_USER_ID` and `IG_ACCESS_TOKEN`.
