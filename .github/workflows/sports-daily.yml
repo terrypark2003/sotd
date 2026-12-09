@@ -1,0 +1,79 @@
+name: Sports daily post (Today's Games)
+
+# Builds the "오늘 밤, 나올 수 있는 기록" Instagram carousel (record-watch facts for tonight's games)
+# every day at 11:00 UTC (11:00 UK, 06:00 US Eastern, 20:00 KST) and uploads it as an artifact. If IG_USER_ID / IG_ACCESS_TOKEN secrets exist, it also
+# commits the images to sports/posts/<date>/ (Graph API needs public URLs) and publishes.
+on:
+  schedule:
+    - cron: "0 11 * * *"   # 11:00 UTC: before the earliest European kickoff, in the US morning feed
+  workflow_dispatch:
+    inputs:
+      now:
+        description: "Build as of this UTC time (e.g. 2026-12-07T06:00Z). Empty = now"
+        default: ""
+      publish:
+        description: "Publish to Instagram (needs IG_USER_ID / IG_ACCESS_TOKEN secrets)"
+        type: choice
+        options: ["false", "true"]
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sports-daily
+  cancel-in-progress: false
+
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}   # optional: polishes the Korean fact lines
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}           # optional: both IG_* present → auto-publish
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build kit
+        id: build
+        run: |
+          pip install --quiet pillow
+          # manual runs are dry runs: only the daily timer updates sports/state/pending.json
+          if [ -n "${{ github.event.inputs.now }}" ]; then
+            python3 sports/daily.py --dry-run --now "${{ github.event.inputs.now }}"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            python3 sports/daily.py
+          else
+            python3 sports/daily.py --dry-run
+          fi
+          dir=$(ls -d sports/build/*/ | tail -1)
+          echo "dir=${dir%/}" >> "$GITHUB_OUTPUT"
+          echo "date=$(basename "${dir%/}")" >> "$GITHUB_OUTPUT"
+          [ -f "$dir/EMPTY" ] && echo "empty=true" >> "$GITHUB_OUTPUT" || echo "empty=false" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.build.outputs.empty == 'false'
+        with:
+          name: sports-kit-${{ steps.build.outputs.date }}
+          retention-days: 14
+          path: ${{ steps.build.outputs.dir }}
+      - name: Save record-watch state (so tomorrow's post can say which records fell)
+        if: github.event_name == 'schedule'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sports/state
+          git diff --cached --quiet || (git commit -m "sports: record-watch state" && git push)
+      - name: Commit images + publish to Instagram
+        if: >-
+          steps.build.outputs.empty == 'false' &&
+          (github.event_name == 'schedule' || github.event.inputs.publish == 'true') &&
+          env.IG_USER_ID != '' && env.IG_ACCESS_TOKEN != ''
+        run: |
+          d="${{ steps.build.outputs.date }}"
+          mkdir -p "sports/posts/$d"
+          cp "${{ steps.build.outputs.dir }}"/*.jpg "${{ steps.build.outputs.dir }}/caption.txt" "sports/posts/$d/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "sports/posts/$d"
+          git commit -m "sports: post $d" && git push
+          python3 sports/publish.py "sports/posts/$d" \
+            "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/sports/posts/$d"
