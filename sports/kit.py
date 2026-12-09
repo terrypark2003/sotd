@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from config import ACCENT, BG, FONT_BOLD, FONT_SEMI, HANDLE, INK, KST, LEAGUES, LIVE_RED, MAX_SLIDES, MUTED, PANEL
 from facts import build_facts, kst, polish, when_label
+from polymarket import game_odds
 
 W, H = 1080, 1350
 LEAGUE = {l["id"]: l for l in LEAGUES}
@@ -359,12 +360,20 @@ def build_fact_kit(facts, now, out_dir):
         slides.append(p)
     t = now.astimezone(KST)
     out = [f"🔮 RECORD WATCH | {t:%a}, {t:%b} {t.day}", "Records that could fall tonight.", ""]
+    odds_done = set()
     for f in picked:
         # "is 1 goal away" + "from tying …" reads as one sentence; anything else is two short ones
         out.append(f"{LEAGUE[f['league']]['emoji']} {f['headline']}{' ' if f['detail'].startswith('from ') else '. '}{f['detail']}.")
         tail = " · ".join(x for x in (f.get("game"), f.get("when")) if x)
         if tail:
             out.append(f"   {tail}")
+        # win probabilities as data only (no link), once per game
+        g = f.get("game")
+        if g and g not in odds_done:
+            odds_done.add(g)
+            odds = game_odds(g, now)
+            if odds:
+                out.append(f"   📊 Polymarket: {odds}")
     out += ["", "Follow along. Tomorrow we tell you which ones fell.", ""]
     tags = ["#RecordWatch", "#SportsStats", "#OnThisNight"]
     for lg in LEAGUES:
