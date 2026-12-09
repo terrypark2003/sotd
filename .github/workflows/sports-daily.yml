@@ -45,7 +45,7 @@ jobs:
           else
             python3 sports/daily.py --dry-run
           fi
-          dir=$(ls -d sports/build/*/ | tail -1)
+          dir=$(ls -d sports/build/20*/ | tail -1)   # date folders only (skip the logos/ cache)
           echo "dir=${dir%/}" >> "$GITHUB_OUTPUT"
           echo "date=$(basename "${dir%/}")" >> "$GITHUB_OUTPUT"
           [ -f "$dir/EMPTY" ] && echo "empty=true" >> "$GITHUB_OUTPUT" || echo "empty=false" >> "$GITHUB_OUTPUT"
