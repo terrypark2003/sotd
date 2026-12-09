@@ -1,0 +1,1439 @@
+{
+ "_note": "All-time leaderboards. verified=true tables were generated from the named source on the fetched date; verified=false tables are from memory and must not be used for rank claims. Entries with an ESPN id are recomputed live each run; `total` is the source's figure on the fetched date and is only a fallback. Active players without an id are frozen at the fetched total until an id is added to watchlist.json.",
+ "tables": [
+  {
+   "key": "pl_goals",
+   "league": "epl",
+   "sport": "soccer",
+   "stat": "goals",
+   "unit": "골",
+   "title": "Premier League all-time goals",
+   "verified": true,
+   "source": "en.wikipedia.org 'List of footballers with 100 or more Premier League goals' (35 of 35 rows parsed)",
+   "fetched": "2026-12-07",
+   "entries": [
+    {
+     "name": "Alan Shearer",
+     "total": 260
+    },
+    {
+     "name": "Harry Kane",
+     "total": 213,
+     "active": true
+    },
+    {
+     "name": "Wayne Rooney",
+     "total": 208
+    },
+    {
+     "name": "Mohamed Salah",
+     "total": 193,
+     "id": "173896",
+     "active": true
+    },
+    {
+     "name": "Andy Cole",
+     "total": 187
+    },
+    {
+     "name": "Sergio Agüero",
+     "total": 184
+    },
+    {
+     "name": "Frank Lampard",
+     "total": 177
+    },
+    {
+     "name": "Thierry Henry",
+     "total": 175
+    },
+    {
+     "name": "Robbie Fowler",
+     "total": 163
+    },
+    {
+     "name": "Jermain Defoe",
+     "total": 162
+    },
+    {
+     "name": "Michael Owen",
+     "total": 150
+    },
+    {
+     "name": "Les Ferdinand",
+     "total": 149
+    },
+    {
+     "name": "Teddy Sheringham",
+     "total": 146
+    },
+    {
+     "name": "Jamie Vardy",
+     "total": 145,
+     "id": "165648",
+     "active": true
+    },
+    {
+     "name": "Robin van Persie",
+     "total": 144
+    },
+    {
+     "name": "Jimmy Floyd Hasselbaink",
+     "total": 127
+    },
+    {
+     "name": "Son Heung-min",
+     "total": 127,
+     "active": true
+    },
+    {
+     "name": "Robbie Keane",
+     "total": 126
+    },
+    {
+     "name": "Nicolas Anelka",
+     "total": 125
+    },
+    {
+     "name": "Erling Haaland",
+     "total": 124,
+     "id": "253989",
+     "active": true
+    },
+    {
+     "name": "Dwight Yorke",
+     "total": 123
+    },
+    {
+     "name": "Raheem Sterling",
+     "total": 123,
+     "id": "156366",
+     "active": true
+    },
+    {
+     "name": "Romelu Lukaku",
+     "total": 121,
+     "active": true
+    },
+    {
+     "name": "Steven Gerrard",
+     "total": 120
+    },
+    {
+     "name": "Ian Wright",
+     "total": 113
+    },
+    {
+     "name": "Sadio Mané",
+     "total": 111,
+     "active": true
+    },
+    {
+     "name": "Dion Dublin",
+     "total": 111
+    },
+    {
+     "name": "Emile Heskey",
+     "total": 110
+    },
+    {
+     "name": "Ryan Giggs",
+     "total": 109
+    },
+    {
+     "name": "Peter Crouch",
+     "total": 108
+    },
+    {
+     "name": "Paul Scholes",
+     "total": 107
+    },
+    {
+     "name": "Darren Bent",
+     "total": 106
+    },
+    {
+     "name": "Didier Drogba",
+     "total": 104
+    },
+    {
+     "name": "Cristiano Ronaldo",
+     "total": 103,
+     "active": true
+    },
+    {
+     "name": "Matt Le Tissier",
+     "total": 100
+    }
+   ]
+  },
+  {
+   "key": "laliga_goals",
+   "league": "laliga",
+   "sport": "soccer",
+   "stat": "goals",
+   "unit": "골",
+   "title": "La Liga all-time goals",
+   "verified": false,
+   "source": "typed from memory, never checked against a source",
+   "entries": [
+    {
+     "name": "Lionel Messi",
+     "total": 474
+    },
+    {
+     "name": "Cristiano Ronaldo",
+     "total": 311
+    },
+    {
+     "name": "Telmo Zarra",
+     "total": 251
+    },
+    {
+     "name": "Karim Benzema",
+     "total": 238
+    },
+    {
+     "name": "Hugo Sánchez",
+     "total": 234
+    },
+    {
+     "name": "Raúl",
+     "total": 228
+    },
+    {
+     "name": "Alfredo Di Stéfano",
+     "total": 227
+    },
+    {
+     "name": "César Rodríguez",
+     "total": 223
+    },
+    {
+     "name": "Quini",
+     "total": 219
+    },
+    {
+     "name": "Pahiño",
+     "total": 210
+    },
+    {
+     "name": "Antoine Griezmann",
+     "id": "140416",
+     "total": 198
+    },
+    {
+     "name": "Mundo",
+     "total": 195
+    },
+    {
+     "name": "Carlos Santillana",
+     "total": 186
+    },
+    {
+     "name": "Juan Arza",
+     "total": 182
+    },
+    {
+     "name": "Guillermo Gorostiza",
+     "total": 178
+    },
+    {
+     "name": "Aritz Aduriz",
+     "total": 158
+    },
+    {
+     "name": "Ferenc Puskás",
+     "total": 156
+    },
+    {
+     "name": "Luis Suárez",
+     "total": 147
+    },
+    {
+     "name": "Robert Lewandowski",
+     "id": "125824",
+     "total": 100
+    },
+    {
+     "name": "Kylian Mbappé",
+     "id": "231388",
+     "total": 31
+    }
+   ]
+  },
+  {
+   "key": "ligue1_goals",
+   "league": "ligue1",
+   "sport": "soccer",
+   "stat": "goals",
+   "unit": "골",
+   "title": "Ligue 1 all-time goals",
+   "verified": false,
+   "source": "typed from memory, never checked against a source",
+   "entries": [
+    {
+     "name": "Delio Onnis",
+     "total": 299
+    },
+    {
+     "name": "Bernard Lacombe",
+     "total": 255
+    },
+    {
+     "name": "Hervé Revelli",
+     "total": 216
+    },
+    {
+     "name": "Roger Courtois",
+     "total": 210
+    },
+    {
+     "name": "Thadée Cisowski",
+     "total": 206
+    },
+    {
+     "name": "Roger Piantoni",
+     "total": 203
+    },
+    {
+     "name": "Kylian Mbappé",
+     "total": 191
+    },
+    {
+     "name": "Joseph Ujlaki",
+     "total": 190
+    },
+    {
+     "name": "Fleury Di Nallo",
+     "total": 187
+    },
+    {
+     "name": "Carlos Bianchi",
+     "total": 179
+    },
+    {
+     "name": "Gunnar Andersson",
+     "total": 179
+    },
+    {
+     "name": "Pauleta",
+     "total": 141
+    },
+    {
+     "name": "Edinson Cavani",
+     "total": 138
+    },
+    {
+     "name": "Zlatan Ibrahimović",
+     "total": 113
+    }
+   ]
+  },
+  {
+   "key": "nba_points",
+   "league": "nba",
+   "sport": "basketball",
+   "stat": "points",
+   "unit": "득점",
+   "title": "NBA all-time points",
+   "verified": true,
+   "source": "basketball-reference.com career leaders (NBA-only table)",
+   "fetched": "2026-12-07",
+   "entries": [
+    {
+     "name": "LeBron James",
+     "total": 43766,
+     "id": "1966",
+     "active": true
+    },
+    {
+     "name": "Kareem Abdul-Jabbar",
+     "total": 38387
+    },
+    {
+     "name": "Karl Malone",
+     "total": 36928
+    },
+    {
+     "name": "Kobe Bryant",
+     "total": 33643
+    },
+    {
+     "name": "Kevin Durant",
+     "total": 33060,
+     "id": "3202",
+     "active": true
+    },
+    {
+     "name": "Michael Jordan",
+     "total": 32292
+    },
+    {
+     "name": "Dirk Nowitzki",
+     "total": 31560
+    },
+    {
+     "name": "Wilt Chamberlain",
+     "total": 31419
+    },
+    {
+     "name": "James Harden",
+     "total": 29721,
+     "id": "3992",
+     "active": true
+    },
+    {
+     "name": "Shaquille O'Neal",
+     "total": 28596
+    },
+    {
+     "name": "Carmelo Anthony",
+     "total": 28289
+    },
+    {
+     "name": "Moses Malone",
+     "total": 27409
+    },
+    {
+     "name": "Elvin Hayes",
+     "total": 27313
+    },
+    {
+     "name": "Russell Westbrook",
+     "total": 27176,
+     "id": "3468"
+    },
+    {
+     "name": "Hakeem Olajuwon",
+     "total": 26946
+    },
+    {
+     "name": "DeMar DeRozan",
+     "total": 26880,
+     "id": "3978",
+     "active": true
+    },
+    {
+     "name": "Stephen Curry",
+     "total": 26806,
+     "id": "3975",
+     "active": true
+    },
+    {
+     "name": "Oscar Robertson",
+     "total": 26710
+    },
+    {
+     "name": "Dominique Wilkins",
+     "total": 26668
+    },
+    {
+     "name": "Tim Duncan",
+     "total": 26496
+    },
+    {
+     "name": "Paul Pierce",
+     "total": 26397
+    },
+    {
+     "name": "John Havlicek",
+     "total": 26395
+    },
+    {
+     "name": "Kevin Garnett",
+     "total": 26071
+    },
+    {
+     "name": "Vince Carter",
+     "total": 25728
+    },
+    {
+     "name": "Alex English",
+     "total": 25613
+    },
+    {
+     "name": "Reggie Miller",
+     "total": 25279
+    },
+    {
+     "name": "Jerry West",
+     "total": 25192
+    },
+    {
+     "name": "Patrick Ewing",
+     "total": 24815
+    },
+    {
+     "name": "Ray Allen",
+     "total": 24505
+    },
+    {
+     "name": "Allen Iverson",
+     "total": 24368
+    },
+    {
+     "name": "Charles Barkley",
+     "total": 23757
+    },
+    {
+     "name": "Robert Parish",
+     "total": 23334
+    },
+    {
+     "name": "Adrian Dantley",
+     "total": 23177
+    },
+    {
+     "name": "Dwyane Wade",
+     "total": 23165
+    },
+    {
+     "name": "Elgin Baylor",
+     "total": 23149
+    },
+    {
+     "name": "Chris Paul",
+     "total": 23058,
+     "id": "2779"
+    },
+    {
+     "name": "Damian Lillard",
+     "total": 22974,
+     "id": "6606",
+     "active": true
+    },
+    {
+     "name": "Clyde Drexler",
+     "total": 22195
+    },
+    {
+     "name": "Giannis Antetokounmpo",
+     "total": 22100,
+     "id": "3032977",
+     "active": true
+    },
+    {
+     "name": "Gary Payton",
+     "total": 21813
+    }
+   ]
+  },
+  {
+   "key": "nba_3pm",
+   "league": "nba",
+   "sport": "basketball",
+   "stat": "threes",
+   "unit": "개",
+   "title": "NBA all-time three-pointers",
+   "verified": true,
+   "source": "basketball-reference.com career leaders (NBA-only table)",
+   "fetched": "2026-12-07",
+   "entries": [
+    {
+     "name": "Stephen Curry",
+     "total": 4291,
+     "id": "3975",
+     "active": true
+    },
+    {
+     "name": "James Harden",
+     "total": 3446,
+     "id": "3992",
+     "active": true
+    },
+    {
+     "name": "Klay Thompson",
+     "total": 2975,
+     "id": "6475",
+     "active": true
+    },
+    {
+     "name": "Ray Allen",
+     "total": 2973
+    },
+    {
+     "name": "Damian Lillard",
+     "total": 2860,
+     "id": "6606",
+     "active": true
+    },
+    {
+     "name": "LeBron James",
+     "total": 2664,
+     "id": "1966",
+     "active": true
+    },
+    {
+     "name": "Reggie Miller",
+     "total": 2560
+    },
+    {
+     "name": "Paul George",
+     "total": 2507,
+     "id": "4251",
+     "active": true
+    },
+    {
+     "name": "Kyle Korver",
+     "total": 2450
+    },
+    {
+     "name": "Kevin Durant",
+     "total": 2414,
+     "id": "3202",
+     "active": true
+    },
+    {
+     "name": "Vince Carter",
+     "total": 2290
+    },
+    {
+     "name": "Jason Terry",
+     "total": 2282
+    },
+    {
+     "name": "Buddy Hield",
+     "total": 2250,
+     "active": true
+    },
+    {
+     "name": "Jamal Crawford",
+     "total": 2221
+    },
+    {
+     "name": "Kyle Lowry",
+     "total": 2209,
+     "id": "3012"
+    },
+    {
+     "name": "CJ McCollum",
+     "total": 2205,
+     "active": true
+    },
+    {
+     "name": "Paul Pierce",
+     "total": 2143
+    },
+    {
+     "name": "Eric Gordon",
+     "total": 2092,
+     "active": true
+    },
+    {
+     "name": "Tim Hardaway Jr.",
+     "total": 2078,
+     "active": true
+    },
+    {
+     "name": "Mike Conley",
+     "total": 2000,
+     "active": true
+    },
+    {
+     "name": "Jason Kidd",
+     "total": 1988
+    },
+    {
+     "name": "Dirk Nowitzki",
+     "total": 1982
+    },
+    {
+     "name": "Joe Johnson",
+     "total": 1978
+    },
+    {
+     "name": "JJ Redick",
+     "total": 1950
+    },
+    {
+     "name": "J.R. Smith",
+     "total": 1930
+    },
+    {
+     "name": "Kyrie Irving",
+     "total": 1927,
+     "active": true
+    },
+    {
+     "name": "Donovan Mitchell",
+     "total": 1892,
+     "active": true
+    },
+    {
+     "name": "Chris Paul",
+     "total": 1870,
+     "id": "2779"
+    },
+    {
+     "name": "Wesley Matthews",
+     "total": 1845
+    },
+    {
+     "name": "Nicolas Batum",
+     "total": 1842
+    },
+    {
+     "name": "Chauncey Billups",
+     "total": 1830
+    },
+    {
+     "name": "Kobe Bryant",
+     "total": 1827
+    },
+    {
+     "name": "Rashard Lewis",
+     "total": 1787
+    },
+    {
+     "name": "Jrue Holiday",
+     "total": 1763,
+     "active": true
+    },
+    {
+     "name": "Peja Stojaković",
+     "total": 1760
+    },
+    {
+     "name": "Carmelo Anthony",
+     "total": 1731
+    },
+    {
+     "name": "Kevin Love",
+     "total": 1727,
+     "active": true
+    },
+    {
+     "name": "Luka Dončić",
+     "total": 1725,
+     "id": "3945274",
+     "active": true
+    },
+    {
+     "name": "Bradley Beal",
+     "total": 1724,
+     "active": true
+    },
+    {
+     "name": "Dale Ellis",
+     "total": 1719
+    }
+   ]
+  },
+  {
+   "key": "nba_assists",
+   "league": "nba",
+   "sport": "basketball",
+   "stat": "assists",
+   "unit": "어시스트",
+   "title": "NBA all-time assists",
+   "verified": true,
+   "source": "basketball-reference.com career leaders (NBA-only table)",
+   "fetched": "2026-12-07",
+   "entries": [
+    {
+     "name": "John Stockton",
+     "total": 15806
+    },
+    {
+     "name": "Chris Paul",
+     "total": 12552,
+     "id": "2779"
+    },
+    {
+     "name": "LeBron James",
+     "total": 12136,
+     "id": "1966",
+     "active": true
+    },
+    {
+     "name": "Jason Kidd",
+     "total": 12091
+    },
+    {
+     "name": "Russell Westbrook",
+     "total": 10351,
+     "id": "3468"
+    },
+    {
+     "name": "Steve Nash",
+     "total": 10335
+    },
+    {
+     "name": "Mark Jackson",
+     "total": 10334
+    },
+    {
+     "name": "Magic Johnson",
+     "total": 10141
+    },
+    {
+     "name": "Oscar Robertson",
+     "total": 9887
+    },
+    {
+     "name": "Isiah Thomas",
+     "total": 9061
+    },
+    {
+     "name": "James Harden",
+     "total": 9001,
+     "id": "3992",
+     "active": true
+    },
+    {
+     "name": "Gary Payton",
+     "total": 8966
+    },
+    {
+     "name": "Andre Miller",
+     "total": 8524
+    },
+    {
+     "name": "Rod Strickland",
+     "total": 7987
+    },
+    {
+     "name": "Rajon Rondo",
+     "total": 7584
+    },
+    {
+     "name": "Maurice Cheeks",
+     "total": 7392
+    },
+    {
+     "name": "Lenny Wilkens",
+     "total": 7211
+    },
+    {
+     "name": "Terry Porter",
+     "total": 7160
+    },
+    {
+     "name": "Kyle Lowry",
+     "total": 7110,
+     "id": "3012"
+    },
+    {
+     "name": "Tim Hardaway",
+     "total": 7095
+    },
+    {
+     "name": "Tony Parker",
+     "total": 7036
+    },
+    {
+     "name": "Bob Cousy",
+     "total": 6955
+    },
+    {
+     "name": "Guy Rodgers",
+     "total": 6917
+    },
+    {
+     "name": "Jrue Holiday",
+     "total": 6862,
+     "active": true
+    },
+    {
+     "name": "Deron Williams",
+     "total": 6819
+    },
+    {
+     "name": "Mike Conley",
+     "total": 6796,
+     "active": true
+    },
+    {
+     "name": "Stephen Curry",
+     "total": 6782,
+     "id": "3975",
+     "active": true
+    },
+    {
+     "name": "Muggsy Bogues",
+     "total": 6726
+    },
+    {
+     "name": "Kevin Johnson",
+     "total": 6711
+    },
+    {
+     "name": "Derek Harper",
+     "total": 6577
+    },
+    {
+     "name": "Tiny Archibald",
+     "total": 6476
+    },
+    {
+     "name": "Stephon Marbury",
+     "total": 6471
+    },
+    {
+     "name": "John Lucas",
+     "total": 6454
+    },
+    {
+     "name": "Reggie Theus",
+     "total": 6453
+    },
+    {
+     "name": "Norm Nixon",
+     "total": 6386
+    },
+    {
+     "name": "Kobe Bryant",
+     "total": 6306
+    },
+    {
+     "name": "Nikola Jokić",
+     "total": 6258,
+     "id": "3112335",
+     "active": true
+    },
+    {
+     "name": "Jerry West",
+     "total": 6238
+    },
+    {
+     "name": "Damian Lillard",
+     "total": 6145,
+     "id": "6606",
+     "active": true
+    },
+    {
+     "name": "Scottie Pippen",
+     "total": 6135
+    }
+   ]
+  },
+  {
+   "key": "nba_rebounds",
+   "league": "nba",
+   "sport": "basketball",
+   "stat": "rebounds",
+   "unit": "리바운드",
+   "title": "NBA all-time rebounds",
+   "verified": true,
+   "source": "basketball-reference.com career leaders (NBA-only table)",
+   "fetched": "2026-12-07",
+   "entries": [
+    {
+     "name": "Wilt Chamberlain",
+     "total": 23924
+    },
+    {
+     "name": "Bill Russell",
+     "total": 21620
+    },
+    {
+     "name": "Kareem Abdul-Jabbar",
+     "total": 17440
+    },
+    {
+     "name": "Elvin Hayes",
+     "total": 16279
+    },
+    {
+     "name": "Moses Malone",
+     "total": 16212
+    },
+    {
+     "name": "Tim Duncan",
+     "total": 15091
+    },
+    {
+     "name": "Karl Malone",
+     "total": 14968
+    },
+    {
+     "name": "Robert Parish",
+     "total": 14715
+    },
+    {
+     "name": "Kevin Garnett",
+     "total": 14662
+    },
+    {
+     "name": "Dwight Howard",
+     "total": 14627
+    },
+    {
+     "name": "Nate Thurmond",
+     "total": 14464
+    },
+    {
+     "name": "Walt Bellamy",
+     "total": 14241
+    },
+    {
+     "name": "Wes Unseld",
+     "total": 13769
+    },
+    {
+     "name": "Hakeem Olajuwon",
+     "total": 13748
+    },
+    {
+     "name": "Shaquille O'Neal",
+     "total": 13099
+    },
+    {
+     "name": "Buck Williams",
+     "total": 13017
+    },
+    {
+     "name": "Jerry Lucas",
+     "total": 12942
+    },
+    {
+     "name": "Bob Pettit",
+     "total": 12849
+    },
+    {
+     "name": "Charles Barkley",
+     "total": 12546
+    },
+    {
+     "name": "Dikembe Mutombo",
+     "total": 12359
+    },
+    {
+     "name": "Paul Silas",
+     "total": 12357
+    },
+    {
+     "name": "LeBron James",
+     "total": 12217,
+     "id": "1966",
+     "active": true
+    },
+    {
+     "name": "Charles Oakley",
+     "total": 12205
+    },
+    {
+     "name": "Dennis Rodman",
+     "total": 11954
+    },
+    {
+     "name": "Kevin Willis",
+     "total": 11901
+    },
+    {
+     "name": "Andre Drummond",
+     "total": 11647,
+     "active": true
+    },
+    {
+     "name": "Patrick Ewing",
+     "total": 11607
+    },
+    {
+     "name": "Dirk Nowitzki",
+     "total": 11489
+    },
+    {
+     "name": "Elgin Baylor",
+     "total": 11463
+    },
+    {
+     "name": "Pau Gasol",
+     "total": 11305
+    },
+    {
+     "name": "Dolph Schayes",
+     "total": 11256
+    },
+    {
+     "name": "Bill Bridges",
+     "total": 11054
+    },
+    {
+     "name": "DeAndre Jordan",
+     "total": 10898,
+     "active": true
+    },
+    {
+     "name": "Jack Sikma",
+     "total": 10816
+    },
+    {
+     "name": "Rudy Gobert",
+     "total": 10787,
+     "active": true
+    },
+    {
+     "name": "Nikola Vučević",
+     "total": 10767,
+     "active": true
+    },
+    {
+     "name": "David Robinson",
+     "total": 10497
+    },
+    {
+     "name": "Ben Wallace",
+     "total": 10482
+    },
+    {
+     "name": "Tyson Chandler",
+     "total": 10467
+    },
+    {
+     "name": "Dave Cowens",
+     "total": 10444
+    }
+   ]
+  },
+  {
+   "key": "mlb_hr",
+   "league": "mlb",
+   "sport": "baseball",
+   "stat": "homeRuns",
+   "unit": "홈런",
+   "title": "MLB all-time home runs",
+   "verified": true,
+   "source": "baseball-reference.com career leaders",
+   "fetched": "2026-12-07",
+   "entries": [
+    {
+     "name": "Barry Bonds",
+     "total": 762
+    },
+    {
+     "name": "Hank Aaron",
+     "total": 755
+    },
+    {
+     "name": "Babe Ruth",
+     "total": 714
+    },
+    {
+     "name": "Albert Pujols",
+     "total": 703
+    },
+    {
+     "name": "Alex Rodriguez",
+     "total": 696
+    },
+    {
+     "name": "Willie Mays",
+     "total": 660
+    },
+    {
+     "name": "Ken Griffey Jr.",
+     "total": 630
+    },
+    {
+     "name": "Jim Thome",
+     "total": 612
+    },
+    {
+     "name": "Sammy Sosa",
+     "total": 609
+    },
+    {
+     "name": "Frank Robinson",
+     "total": 586
+    },
+    {
+     "name": "Mark McGwire",
+     "total": 583
+    },
+    {
+     "name": "Harmon Killebrew",
+     "total": 573
+    },
+    {
+     "name": "Rafael Palmeiro",
+     "total": 569
+    },
+    {
+     "name": "Reggie Jackson",
+     "total": 563
+    },
+    {
+     "name": "Manny Ramirez",
+     "total": 555
+    },
+    {
+     "name": "Mike Schmidt",
+     "total": 548
+    },
+    {
+     "name": "David Ortiz",
+     "total": 541
+    },
+    {
+     "name": "Mickey Mantle",
+     "total": 536
+    },
+    {
+     "name": "Jimmie Foxx",
+     "total": 534
+    },
+    {
+     "name": "Willie McCovey",
+     "total": 521
+    },
+    {
+     "name": "Frank Thomas",
+     "total": 521
+    },
+    {
+     "name": "Ted Williams",
+     "total": 521
+    },
+    {
+     "name": "Ernie Banks",
+     "total": 512
+    },
+    {
+     "name": "Eddie Mathews",
+     "total": 512
+    },
+    {
+     "name": "Miguel Cabrera",
+     "total": 511
+    },
+    {
+     "name": "Mel Ott",
+     "total": 511
+    },
+    {
+     "name": "Gary Sheffield",
+     "total": 509
+    },
+    {
+     "name": "Eddie Murray",
+     "total": 504
+    },
+    {
+     "name": "Lou Gehrig",
+     "total": 493
+    },
+    {
+     "name": "Fred McGriff",
+     "total": 493
+    },
+    {
+     "name": "Adrian Beltré",
+     "total": 477
+    },
+    {
+     "name": "Stan Musial",
+     "total": 475
+    },
+    {
+     "name": "Willie Stargell",
+     "total": 475
+    },
+    {
+     "name": "Carlos Delgado",
+     "total": 473
+    },
+    {
+     "name": "Chipper Jones",
+     "total": 468
+    },
+    {
+     "name": "Dave Winfield",
+     "total": 465
+    },
+    {
+     "name": "Nelson Cruz",
+     "total": 464
+    },
+    {
+     "name": "José Canseco",
+     "total": 462
+    },
+    {
+     "name": "Adam Dunn",
+     "total": 462
+    },
+    {
+     "name": "Giancarlo Stanton",
+     "total": 456,
+     "id": "30583",
+     "active": true
+    }
+   ]
+  },
+  {
+   "key": "mlb_hits",
+   "league": "mlb",
+   "sport": "baseball",
+   "stat": "hits",
+   "unit": "안타",
+   "title": "MLB all-time hits",
+   "verified": true,
+   "source": "baseball-reference.com career leaders",
+   "fetched": "2026-12-07",
+   "entries": [
+    {
+     "name": "Pete Rose",
+     "total": 4256
+    },
+    {
+     "name": "Ty Cobb",
+     "total": 4189
+    },
+    {
+     "name": "Hank Aaron",
+     "total": 3771
+    },
+    {
+     "name": "Stan Musial",
+     "total": 3630
+    },
+    {
+     "name": "Tris Speaker",
+     "total": 3514
+    },
+    {
+     "name": "Derek Jeter",
+     "total": 3465
+    },
+    {
+     "name": "Cap Anson",
+     "total": 3435
+    },
+    {
+     "name": "Honus Wagner",
+     "total": 3420
+    },
+    {
+     "name": "Carl Yastrzemski",
+     "total": 3419
+    },
+    {
+     "name": "Albert Pujols",
+     "total": 3384
+    },
+    {
+     "name": "Paul Molitor",
+     "total": 3319
+    },
+    {
+     "name": "Eddie Collins",
+     "total": 3315
+    },
+    {
+     "name": "Willie Mays",
+     "total": 3293
+    },
+    {
+     "name": "Eddie Murray",
+     "total": 3255
+    },
+    {
+     "name": "Nap Lajoie",
+     "total": 3243
+    },
+    {
+     "name": "Cal Ripken Jr.",
+     "total": 3184
+    },
+    {
+     "name": "Miguel Cabrera",
+     "total": 3174
+    },
+    {
+     "name": "Adrian Beltré",
+     "total": 3166
+    },
+    {
+     "name": "George Brett",
+     "total": 3154
+    },
+    {
+     "name": "Paul Waner",
+     "total": 3152
+    },
+    {
+     "name": "Robin Yount",
+     "total": 3142
+    },
+    {
+     "name": "Tony Gwynn",
+     "total": 3141
+    },
+    {
+     "name": "Alex Rodriguez",
+     "total": 3115
+    },
+    {
+     "name": "Dave Winfield",
+     "total": 3110
+    },
+    {
+     "name": "Ichiro Suzuki",
+     "total": 3089
+    },
+    {
+     "name": "Craig Biggio",
+     "total": 3060
+    },
+    {
+     "name": "Rickey Henderson",
+     "total": 3055
+    },
+    {
+     "name": "Rod Carew",
+     "total": 3053
+    },
+    {
+     "name": "Lou Brock",
+     "total": 3023
+    },
+    {
+     "name": "Rafael Palmeiro",
+     "total": 3020
+    },
+    {
+     "name": "Wade Boggs",
+     "total": 3010
+    },
+    {
+     "name": "Al Kaline",
+     "total": 3007
+    },
+    {
+     "name": "Roberto Clemente",
+     "total": 3000
+    },
+    {
+     "name": "Sam Rice",
+     "total": 2987
+    },
+    {
+     "name": "Sam Crawford",
+     "total": 2961
+    },
+    {
+     "name": "Frank Robinson",
+     "total": 2943
+    },
+    {
+     "name": "Jake Beckley",
+     "total": 2938
+    },
+    {
+     "name": "Barry Bonds",
+     "total": 2935
+    },
+    {
+     "name": "Willie Keeler",
+     "total": 2932
+    },
+    {
+     "name": "Rogers Hornsby",
+     "total": 2930
+    }
+   ]
+  }
+ ]
+}

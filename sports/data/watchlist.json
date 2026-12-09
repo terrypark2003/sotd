@@ -1,0 +1,31 @@
+{
+  "_note": "ESPN athlete ids of players whose career milestones we track. Soccer ids are league-independent. Teams are NOT stored: the player's current team is read from today's rosters. NBA rosters are scanned fully (1 request/player), so this list matters most for soccer and MLB.",
+  "soccer": [
+    {"id": "253989", "name": "Erling Haaland"}, {"id": "173896", "name": "Mohamed Salah"}, {"id": "296395", "name": "Cole Palmer"},
+    {"id": "280555", "name": "Bukayo Saka"}, {"id": "235662", "name": "Alexander Isak"}, {"id": "124091", "name": "Bruno Fernandes"},
+    {"id": "230945", "name": "Marcus Rashford"}, {"id": "165648", "name": "Jamie Vardy"}, {"id": "198825", "name": "Ollie Watkins"},
+    {"id": "180639", "name": "Ivan Toney"}, {"id": "156366", "name": "Raheem Sterling"},
+    {"id": "231388", "name": "Kylian Mbappé"}, {"id": "125824", "name": "Robert Lewandowski"}, {"id": "252107", "name": "Vinícius Júnior"},
+    {"id": "291281", "name": "Jude Bellingham"}, {"id": "362150", "name": "Lamine Yamal"}, {"id": "231050", "name": "Raphinha"},
+    {"id": "277206", "name": "Julián Álvarez"}, {"id": "274197", "name": "Lee Kang-In"}, {"id": "223532", "name": "Trent Alexander-Arnold"},
+    {"id": "140416", "name": "Antoine Griezmann"},
+    {"id": "229744", "name": "Ousmane Dembélé"}, {"id": "240233", "name": "Achraf Hakimi"}, {"id": "336388", "name": "Désiré Doué"},
+    {"id": "276221", "name": "Mason Greenwood"}
+  ],
+  "basketball": [
+    {"id": "1966", "name": "LeBron James"}, {"id": "3975", "name": "Stephen Curry"}, {"id": "3202", "name": "Kevin Durant"},
+    {"id": "3112335", "name": "Nikola Jokic"}, {"id": "3032977", "name": "Giannis Antetokounmpo"}, {"id": "4278073", "name": "Shai Gilgeous-Alexander"},
+    {"id": "3945274", "name": "Luka Doncic"}, {"id": "3992", "name": "James Harden"}, {"id": "3468", "name": "Russell Westbrook"},
+    {"id": "6606", "name": "Damian Lillard"}, {"id": "5104157", "name": "Victor Wembanyama"}, {"id": "4594268", "name": "Anthony Edwards"},
+    {"id": "4065648", "name": "Jayson Tatum"}, {"id": "3978", "name": "DeMar DeRozan"}, {"id": "2779", "name": "Chris Paul"},
+    {"id": "6475", "name": "Klay Thompson"}, {"id": "4251", "name": "Paul George"}, {"id": "3012", "name": "Kyle Lowry"},
+    {"id": "6430", "name": "Jimmy Butler III"}, {"id": "6450", "name": "Kawhi Leonard"}
+  ],
+  "baseball": [
+    {"id": "39832", "name": "Shohei Ohtani"}, {"id": "33192", "name": "Aaron Judge"}, {"id": "36969", "name": "Juan Soto"},
+    {"id": "30836", "name": "Mike Trout"}, {"id": "30193", "name": "Freddie Freeman"}, {"id": "30951", "name": "Bryce Harper"},
+    {"id": "30583", "name": "Giancarlo Stanton"}, {"id": "31097", "name": "Manny Machado"}, {"id": "31027", "name": "Paul Goldschmidt"},
+    {"id": "4089862", "name": "Ha-Seong Kim"}, {"id": "5134621", "name": "Jung Hoo Lee"},
+    {"id": "28963", "name": "Clayton Kershaw"}, {"id": "6341", "name": "Justin Verlander"}, {"id": "28976", "name": "Max Scherzer"}, {"id": "32081", "name": "Gerrit Cole"}
+  ]
+}
