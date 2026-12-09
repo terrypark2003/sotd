@@ -31,7 +31,6 @@ jobs:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}   # optional: polishes the Korean fact lines
       IG_USER_ID: ${{ secrets.IG_USER_ID }}           # optional: both IG_* present → auto-publish
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-      SOTD_NO_ODDS: "1"                               # Polymarket odds line in caption: off (delete this line to turn on)
     steps:
       - uses: actions/checkout@v4
       - name: Build kit
