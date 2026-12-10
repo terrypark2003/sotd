@@ -341,7 +341,7 @@ def headshot(sport, pid):
     return f"https://a.espncdn.com/i/headshots/{folder}/full/{pid}.png"
 
 
-def build_milestones(previews, now, save_state=True):
+def build_milestones(previews, now, save_state=True, check_pending=True):
     """→ list of fact dicts for today's games, plus updates sports/state/pending.json."""
     watch = json.load(open(os.path.join(DATA, "watchlist.json")))
     all_tables = json.load(open(os.path.join(DATA, "alltime.json")))["tables"]
@@ -349,7 +349,7 @@ def build_milestones(previews, now, save_state=True):
     skipped = [t["key"] for t in all_tables if not t.get("verified")]
     if skipped:
         print(f"  ! skipping unverified all-time tables: {skipped}")
-    pending_prev = json.load(open(STATE)) if os.path.exists(STATE) else []
+    pending_prev = json.load(open(STATE)) if check_pending and os.path.exists(STATE) else []  # the weekend post never reports "achieved"
     facts, pending_new, careers = [], [], {}
 
     def get_career(league, pid):

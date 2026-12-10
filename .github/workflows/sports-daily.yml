@@ -5,6 +5,7 @@ name: Sports daily post (Today's Games)
 # commits the images to sports/posts/<date>/ (Graph API needs public URLs) and publishes.
 on:
   schedule:
+    - cron: "37 16 * * 5"  # Fri 16:37 UTC (16:37 UK, 11:37 ET): "this weekend" football post (--weekend)
     - cron: "7 11 * * *"   # 11:07 UTC (off the top of the hour, where GitHub drops scheduled runs): before the earliest European kickoff, in the US morning feed
   workflow_dispatch:
     inputs:
@@ -13,6 +14,11 @@ on:
         default: ""
       publish:
         description: "Publish to Instagram (needs IG_USER_ID / IG_ACCESS_TOKEN secrets)"
+        type: choice
+        options: ["false", "true"]
+        default: "false"
+      weekend:
+        description: "Build the Friday 'this weekend' football post instead of the daily one"
         type: choice
         options: ["false", "true"]
         default: "false"
@@ -39,7 +45,9 @@ jobs:
         run: |
           pip install --quiet pillow
           # manual runs are dry runs: only the daily timer updates sports/state/pending.json
-          if [ -n "${{ github.event.inputs.now }}" ]; then
+          if [ "${{ github.event.schedule }}" = "37 16 * * 5" ] || [ "${{ github.event.inputs.weekend }}" = "true" ]; then
+            python3 sports/daily.py --weekend ${{ github.event.inputs.now && format('--now "{0}"', github.event.inputs.now) || '' }}
+          elif [ -n "${{ github.event.inputs.now }}" ]; then
             python3 sports/daily.py --dry-run --now "${{ github.event.inputs.now }}"
           elif [ "${{ github.event_name }}" = "schedule" ]; then
             python3 sports/daily.py
@@ -57,7 +65,7 @@ jobs:
           retention-days: 14
           path: ${{ steps.build.outputs.dir }}
       - name: Save record-watch state (so tomorrow's post can say which records fell)
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' && github.event.schedule != '37 16 * * 5'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
