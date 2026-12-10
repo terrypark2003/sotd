@@ -1,6 +1,7 @@
 # games.json → 4:5 카드 이미지(표지·스코어보드·경기 카드)와 caption.txt 를 만드는 모듈
 import io
 import os
+from datetime import datetime
 import urllib.request
 
 from PIL import Image, ImageDraw, ImageFont
@@ -328,13 +329,17 @@ def fact_card(f, path, cache_dir, index=None):
     im.save(path, quality=92)
 
 
-def fact_cover(now, picked, path):
+def fact_cover(now, picked, path, weekend=None):
     im = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(im)
     t = now.astimezone(KST)
     d.text((60, 90), "RECORD WATCH", font=font(FONT_BOLD, 34), fill=ACCENT)
-    d.text((60, 140), f"{t:%b} {t.day}".upper(), font=font(FONT_BOLD, 190), fill=INK)
-    d.text((60, 360), "Records that could fall tonight", font=font(FONT_BOLD, 58), fill=INK)
+    if weekend:
+        d.text((60, 165), "THIS WEEKEND", font=font(FONT_BOLD, 118), fill=INK)
+        d.text((60, 360), "Records that could fall Sat & Sun", font=font(FONT_BOLD, 58), fill=INK)
+    else:
+        d.text((60, 140), f"{t:%b} {t.day}".upper(), font=font(FONT_BOLD, 190), fill=INK)
+        d.text((60, 360), "Records that could fall tonight", font=font(FONT_BOLD, 58), fill=INK)
     d.rounded_rectangle((60, 480, W - 60, H - 130), radius=36, fill=PANEL)
     y, fh, fd = 530, font(FONT_BOLD, 40), font(FONT_SEMI, 32)
     for f in picked[:5]:
@@ -346,20 +351,25 @@ def fact_cover(now, picked, path):
     im.save(path, quality=92)
 
 
-def build_fact_kit(facts, now, out_dir):
+def build_fact_kit(facts, now, out_dir, weekend=None):
     os.makedirs(out_dir, exist_ok=True)
     cache_dir = os.path.join(os.path.dirname(out_dir.rstrip("/")), "logos")
     picked = pick_facts(facts)
     if not picked:
         return [], ""
     slides = [os.path.join(out_dir, "01-cover.jpg")]
-    fact_cover(now, picked, slides[0])
+    fact_cover(now, picked, slides[0], weekend)
     for f in picked:
         p = os.path.join(out_dir, f"{len(slides) + 1:02d}-{f['league']}-{f['kind']}.jpg")
         fact_card(f, p, cache_dir)
         slides.append(p)
     t = now.astimezone(KST)
-    out = [f"🔮 RECORD WATCH | {t:%a}, {t:%b} {t.day}", "Records that could fall tonight.", ""]
+    if weekend:
+        sat, sun = (datetime.strptime(x, "%Y-%m-%d") for x in weekend)
+        span = f"{sat:%b} {sat.day}-{sun.day}" if sat.month == sun.month else f"{sat:%b} {sat.day} - {sun:%b} {sun.day}"
+        out = [f"🔮 RECORD WATCH | This weekend, {span}", "Football records that could fall on Saturday and Sunday.", ""]
+    else:
+        out = [f"🔮 RECORD WATCH | {t:%a}, {t:%b} {t.day}", "Records that could fall tonight.", ""]
     odds_done = set()
     for f in picked:
         # "is 1 goal away" + "from tying …" reads as one sentence; anything else is two short ones
@@ -374,8 +384,8 @@ def build_fact_kit(facts, now, out_dir):
             odds = game_odds(g, now)
             if odds:
                 out.append(f"   📊 Polymarket: {odds}")
-    out += ["", "Follow along. Tomorrow we tell you which ones fell.", ""]
-    tags = ["#RecordWatch", "#SportsStats", "#OnThisNight"]
+    out += ["", "We'll update the numbers on matchday. Follow along." if weekend else "Follow along. Tomorrow we tell you which ones fell.", ""]
+    tags = ["#RecordWatch", "#SportsStats", "#WeekendFootball" if weekend else "#OnThisNight"]
     for lg in LEAGUES:
         if any(f["league"] == lg["id"] for f in picked):
             tags += lg["tags"]

@@ -2,6 +2,7 @@
 import json
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from config import ESPN, KST, LEAGUES, PREVIEW_UNTIL_NEXT_DAY_H, RESULT_WINDOW_H
 
@@ -127,6 +128,44 @@ def fetch_games(now):
     previews.sort(key=lambda g: (order[g["league"]], g["start_utc"]))
     return {"generated_at": now.isoformat(), "results": results, "previews": previews}
 
+
+
+def fetch_weekend(now):
+    """Football games on the coming Saturday and Sunday (UK days), for the Friday "this weekend" post.
+
+    A team that plays again before its weekend game (a Friday-night fixture) is dropped, because
+    its numbers would change in between. `early` lists leagues with any game before Saturday:
+    their scoring race and table facts can move before the weekend, so the caller drops those.
+    """
+    uk = ZoneInfo("Europe/London")
+    t = now.astimezone(uk)
+    sat = (t + timedelta(days=(5 - t.weekday()) % 7)).replace(hour=0, minute=0, second=0, microsecond=0)
+    start, end = sat.astimezone(timezone.utc), (sat + timedelta(days=2)).astimezone(timezone.utc)
+    days = [(now + timedelta(days=d)).strftime("%Y%m%d") for d in range(0, 4)]
+    games, seen = [], set()
+    for league in LEAGUES:
+        if league["sport"] != "soccer" or not league["source"]:
+            continue
+        for ymd in days:
+            try:
+                data = get_json(ESPN.format(source=league["source"], ymd=ymd))
+            except Exception as e:
+                print(f"  ! {league['id']} {ymd}: {e}")
+                continue
+            for ev in data.get("events", []):
+                if ev["id"] not in seen:
+                    seen.add(ev["id"])
+                    g = normalize(ev, league)
+                    if now <= parse_dt(g["start_utc"]) < end:
+                        games.append(g)
+    early = [g for g in games if parse_dt(g["start_utc"]) < start]
+    busy = {t["id"] for g in early for t in (g["home"], g["away"])}
+    keep = [g for g in games if parse_dt(g["start_utc"]) >= start and g["state"] == "pre"
+            and g["home"]["id"] not in busy and g["away"]["id"] not in busy]
+    order = {l["id"]: i for i, l in enumerate(LEAGUES)}
+    keep.sort(key=lambda g: (order[g["league"]], g["start_utc"]))
+    return {"generated_at": now.isoformat(), "results": [], "previews": keep,
+            "early": sorted({g["league"] for g in early}), "weekend": [sat.strftime("%Y-%m-%d"), (sat + timedelta(days=1)).strftime("%Y-%m-%d")]}
 
 if __name__ == "__main__":
     import sys
