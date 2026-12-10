@@ -5,7 +5,7 @@ name: Sports daily post (Today's Games)
 # commits the images to sports/posts/<date>/ (Graph API needs public URLs) and publishes.
 on:
   schedule:
-    - cron: "0 11 * * *"   # 11:00 UTC: before the earliest European kickoff, in the US morning feed
+    - cron: "7 11 * * *"   # 11:07 UTC (off the top of the hour, where GitHub drops scheduled runs): before the earliest European kickoff, in the US morning feed
   workflow_dispatch:
     inputs:
       now:
