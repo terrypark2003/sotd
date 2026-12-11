@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 from config import ACCENT, BG, FONT_BOLD, FONT_SEMI, HANDLE, INK, KST, LEAGUES, LIVE_RED, MAX_SLIDES, MUTED, PANEL
 from facts import build_facts, kst, polish, when_label
 from polymarket import game_odds
+import cards
 
 W, H = 1080, 1350
 LEAGUE = {l["id"]: l for l in LEAGUES}
@@ -358,12 +359,17 @@ def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight"):
     if not picked:
         return [], ""
     slides = [os.path.join(out_dir, "01-cover.jpg")]
-    fact_cover(now, picked, slides[0], weekend, tz, word)
+    t = now.astimezone(tz)
+    names = list(dict.fromkeys(LEAGUE[f["league"]]["name"] for f in picked))
+    corner = names[0] if len(names) == 1 else "Football" if all(LEAGUE[f["league"]]["sport"] == "soccer" for f in picked) else "Tonight's games"
+    cards.fact_cover("THIS WEEKEND" if weekend else f"{t:%b} {t.day}".upper(), "Records that could fall Sat & Sun" if weekend else f"Records that could fall {word}",
+                     [f["headline"] for f in picked], corner, slides[0])
     for f in picked:
         p = os.path.join(out_dir, f"{len(slides) + 1:02d}-{f['league']}-{f['kind']}.jpg")
-        fact_card(f, p, cache_dir)
+        head = logo((f.get("player") or {}).get("headshot"), cache_dir, 600)  # headshot if ESPN has one, else the team logo
+        pic = (head, True) if head else (logo(f.get("team_logo"), cache_dir, 340), False)
+        cards.fact_card(f, p, pic if pic[0] else None, LEAGUE[f["league"]]["name"])
         slides.append(p)
-    t = now.astimezone(tz)
     if weekend:
         sat, sun = (datetime.strptime(x, "%Y-%m-%d") for x in weekend)
         span = f"{sat:%b} {sat.day}-{sun.day}" if sat.month == sun.month else f"{sat:%b} {sat.day} - {sun:%b} {sun.day}"
