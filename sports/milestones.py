@@ -344,7 +344,7 @@ def headshot(sport, pid):
 def achieved_fact(p, c):
     return {"kind": "achieved", "priority": 9, "league": p["league"], "headline": f"{short(p['name'])} did it",
             "detail": f"{p['done']} · now on {units(p['stat'], c[p['stat']])}", "context": "We called it", "when": "DONE",
-            "player": {"id": p["pid"], "name": p["name"], "headshot": headshot(LEAGUE[p["league"]]["sport"], p["pid"])}, "team_logo": p.get("team_logo")}
+            "player": {"id": p["pid"], "name": p["name"], "headshot": headshot(LEAGUE[p["league"]]["sport"], p["pid"])}, "team_logo": p.get("team_logo"), "game": p.get("game")}
 
 
 def settle_pending(now, save_state=True):
@@ -429,7 +429,7 @@ def build_milestones(previews, now, save_state=True, check_pending=True, leagues
                         facts.append(f)
                         if f.get("target"):
                             pending_new.append({"pid": pid, "name": name, "league": league, "stat": f["stat"], "target": f["target"], "done": f["done"], "team_logo": team.get("logo"), "date": now.astimezone(KST).strftime("%Y-%m-%d"),
-                                                "have": c.get(f["stat"]), "event": g["id"], "start": g["start_utc"]})  # these three let live.py settle it during the game
+                                                "have": c.get(f["stat"]), "event": g["id"], "start": g["start_utc"], "game": base["game"]})  # these three let live.py settle it during the game
             if sport == "basketball":
                 for f in nba_game_facts(g, watched):
                     facts.append({**base, **f})
