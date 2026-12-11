@@ -47,14 +47,14 @@ def short_caption(caption):
     return text + tail, (tags[3] if len(tags) > 3 else tags[0] if tags else None)
 
 
-def wait(container):
-    for _ in range(10):
+def wait(container, pause=30):
+    for _ in range(300 // pause):
         st = call(container, "GET", fields="status,error_message")
         if st.get("status") in ("FINISHED", "PUBLISHED"):
             return
         if st.get("status") in ("ERROR", "EXPIRED"):
             sys.exit(f"Threads container {st.get('status')}: {st.get('error_message')}")
-        time.sleep(30)
+        time.sleep(pause)
     sys.exit("Threads container was not ready after 5 minutes")
 
 
@@ -74,6 +74,8 @@ def main():
         creation = call(f"{user}/threads", media_type="IMAGE", image_url=urls[0], text=text, **extra)["id"]
     else:
         children = [call(f"{user}/threads", media_type="IMAGE", image_url=u, is_carousel_item="true")["id"] for u in urls]
+        for c in children:  # a carousel made before its items are processed is refused ("Invalid Carousel Children")
+            wait(c, 5)
         creation = call(f"{user}/threads", media_type="CAROUSEL", children=",".join(children), text=text, **extra)["id"]
     wait(creation)
     post = call(f"{user}/threads_publish", creation_id=creation)["id"]
