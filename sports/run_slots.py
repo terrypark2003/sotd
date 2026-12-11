@@ -82,14 +82,20 @@ def main():
             sys.exit("IG_USER_ID / IG_ACCESS_TOKEN are not set")
         shutil.rmtree(post, ignore_errors=True)
         os.makedirs(post)
+        subprocess.run([sys.executable, os.path.join(HERE, "reel.py"), out])  # no reel.mp4 if this fails; the carousel still goes out
         for f in os.listdir(out):
-            if f.endswith(".jpg") or f == "caption.txt":
+            if f.endswith(".jpg") or f in ("caption.txt", "reel.mp4"):
                 shutil.copy(os.path.join(out, f), post)
         commit(f"sports: post {key}", post)  # Instagram fetches the images from the public raw URL
         url = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/{os.environ.get('GITHUB_REF_NAME', 'main')}/sports/posts/{key}"
         if subprocess.run([sys.executable, os.path.join(HERE, "publish.py"), post, url]).returncode:
             failed = True  # no published.json, so the next hourly run tries this slot again
             continue
+        # extras: a failure here turns the run red but never repeats the carousel
+        if os.path.exists(os.path.join(post, "reel.mp4")) and subprocess.run([sys.executable, os.path.join(HERE, "publish.py"), post, url, "--reel"]).returncode:
+            failed = True
+        if os.environ.get("THREADS_USER_ID") and os.environ.get("THREADS_ACCESS_TOKEN") and subprocess.run([sys.executable, os.path.join(HERE, "threads.py"), post, url]).returncode:
+            failed = True
         commit(f"sports: posted {key}", post, *([] if manual or not os.path.isdir(os.path.join(ROOT, "sports", "state")) else [os.path.join(ROOT, "sports", "state")]))
     sys.exit(1 if failed else 0)
 

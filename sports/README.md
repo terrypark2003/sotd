@@ -76,3 +76,12 @@ Each league gets its own post, so more facts make it out than one combined carou
 A slot stays due for 5 hours and is done once `sports/posts/<date>-<slot>/published.json` exists, so
 a run GitHub drops is caught up an hour later and nothing posts twice. A slot with no facts is skipped.
 Manual runs (`--slot` or `--now`) never write `sports/state/`.
+
+### Reel and Threads
+
+After a slot's carousel is published, the runner also posts:
+
+- a Reel: `sports/reel.py` joins the cover and the first four cards into a silent 13 second 9:16 `reel.mp4` (needs ffmpeg), and `publish.py --reel` posts it.
+- a Threads carousel: `sports/threads.py`, only when the `THREADS_USER_ID` and `THREADS_ACCESS_TOKEN` secrets are set.
+
+If either fails the run goes red, but the carousel is already marked published and is never repeated.

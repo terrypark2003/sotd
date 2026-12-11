@@ -39,12 +39,15 @@ jobs:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}   # optional
       IG_USER_ID: ${{ secrets.IG_USER_ID }}
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}           # optional: also post to Threads when both are set
+      THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
       SOTD_NO_ODDS: "1"                               # Polymarket odds line in caption: off (delete this line to turn on)
     steps:
       - uses: actions/checkout@v4
       - name: Build and post what is due
         run: |
           pip install --quiet pillow
+          command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg   # for the Reel
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           args=""
