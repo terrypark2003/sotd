@@ -364,7 +364,7 @@ def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight", ca
     corner = names[0] if len(names) == 1 else "Football" if all(LEAGUE[f["league"]]["sport"] == "soccer" for f in picked) else "Tonight's games"
     if called and len(names) > 1:
         corner = "Results"
-    cards.fact_cover("CALLED IT" if called else "THIS WEEKEND" if weekend else f"{t:%b} {t.day}".upper(), "We said it. It happened." if called else "Records that could fall Sat & Sun" if weekend else f"Records that could fall {word}",
+    cards.fact_cover("JUST NOW" if called == "live" else "CALLED IT" if called else "THIS WEEKEND" if weekend else f"{t:%b} {t.day}".upper(), "We said it today. It just happened." if called == "live" else "We said it. It happened." if called else "Records that could fall Sat & Sun" if weekend else f"Records that could fall {word}",
                      [f["headline"] for f in picked], corner, slides[0])
     for f in picked:
         p = os.path.join(out_dir, f"{len(slides) + 1:02d}-{f['league']}-{f['kind']}.jpg")
@@ -373,7 +373,7 @@ def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight", ca
         cards.fact_card(f, p, pic if pic[0] else None, LEAGUE[f["league"]]["name"])
         slides.append(p)
     if called:
-        out = ["✅ CALLED IT", "We said these records could fall. They fell.", ""]
+        out = ["🚨 JUST NOW", "We said it could fall today. It just did.", ""] if called == "live" else ["✅ CALLED IT", "We said these records could fall. They fell.", ""]
     elif weekend:
         sat, sun = (datetime.strptime(x, "%Y-%m-%d") for x in weekend)
         span = f"{sat:%b} {sat.day}-{sun.day}" if sat.month == sun.month else f"{sat:%b} {sat.day} - {sun:%b} {sun.day}"

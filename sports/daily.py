@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from config import BUILD, KST, LEAGUES
 from fetch import fetch_games, fetch_weekend
 from kit import build_fact_kit, build_kit
+from live import live_facts
 from milestones import build_milestones, settle_pending
 
 
@@ -20,17 +21,18 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="do not write sports/state/pending.json (use when testing a date)")
     ap.add_argument("--weekend", action="store_true", help="Friday post: football records that could fall on Saturday/Sunday (never writes state)")
     ap.add_argument("--called", action="store_true", help="the 'called it' post: saved predictions that have come true since they were posted")
+    ap.add_argument("--live", action="store_true", help="the 'just now' post: saved predictions that came true in a game that is on right now")
     ap.add_argument("--slot", choices=[l["id"] for l in LEAGUES if l["source"]], help="one league's own post: only that league, games in the next 16 hours, dated in the league's home clock")
     args = ap.parse_args()
     now = datetime.fromisoformat(args.now.replace("Z", "+00:00")) if args.now else datetime.now(timezone.utc)
     day = now.astimezone(KST).strftime("%Y-%m-%d")
     out = args.out or os.path.join(BUILD, day + ("-weekend" if args.weekend else ""))
 
-    if args.called:
-        facts = settle_pending(now, save_state=not args.dry_run)
+    if args.called or args.live:
+        facts = (live_facts if args.live else settle_pending)(now, save_state=not args.dry_run)
         os.makedirs(out, exist_ok=True)
         json.dump(facts, open(os.path.join(out, "facts.json"), "w"), ensure_ascii=False, indent=1)
-        slides, text = build_fact_kit(facts, now, out, called=True)
+        slides, text = build_fact_kit(facts, now, out, called="live" if args.live else "called")
         if not slides:
             print("  no prediction came true")
             open(os.path.join(out, "EMPTY"), "w").close()

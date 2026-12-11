@@ -428,7 +428,8 @@ def build_milestones(previews, now, save_state=True, check_pending=True, leagues
                         f["player"] = {"id": pid, "name": name, "headshot": headshot(sport, pid)}
                         facts.append(f)
                         if f.get("target"):
-                            pending_new.append({"pid": pid, "name": name, "league": league, "stat": f["stat"], "target": f["target"], "done": f["done"], "team_logo": team.get("logo"), "date": now.astimezone(KST).strftime("%Y-%m-%d")})
+                            pending_new.append({"pid": pid, "name": name, "league": league, "stat": f["stat"], "target": f["target"], "done": f["done"], "team_logo": team.get("logo"), "date": now.astimezone(KST).strftime("%Y-%m-%d"),
+                                                "have": c.get(f["stat"]), "event": g["id"], "start": g["start_utc"]})  # these three let live.py settle it during the game
             if sport == "basketball":
                 for f in nba_game_facts(g, watched):
                     facts.append({**base, **f})
