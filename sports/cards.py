@@ -1,40 +1,49 @@
-# 기록 예고 카드와 표지를 Hallmark "Piste" 테마(눈빛 종이·굵은 컨덴스드 대문자·코발트 한 색)로 그리는 모듈
+# 기록 예고 카드와 표지를 Hallmark "Manifesto" 테마(어두운 바탕·Anton 대문자·빨강 한 색)로 그리는 모듈
 """
-Theme: Hallmark v2.0.0 · Piste (dealt 3/3, seed instagram-carousel-cards-sports-b357·36ac4afc·2026-12-11·r0).
-Cards use the `snow` ground, the cover uses `blue-run` (the cobalt field under white ink).
-Rules kept from the theme: one accent hue, square edges, ruled never boxed, no shadow, no gradient,
-display type always Barlow Condensed 800 in capitals, labels in Barlow sentence case.
+Theme: Hallmark v2.0.0 · Manifesto (picked by the user from eight rendered samples, 2026-12-11).
+Cards use the dark sheet, the cover is the one red-inverted surface (red field, near-white type).
+Rules kept from the theme: one accent hue, square edges, hairlines and one heavy bar, no shadow, no gradient,
+display type always Anton in capitals, labels in Public Sans sentence case, pictures printed in the off-white ink.
 """
 import os
 import re
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from config import HANDLE, ROOT
 
 W, H, M = 1080, 1350, 72
 # tokens (the theme's oklch values converted to sRGB)
-PAPER = (248, 250, 254)      # --color-paper   oklch(98.5% 0.005 260)
-INK = (10, 13, 18)           # --color-ink     oklch(16% 0.012 260)
-INK_2 = (42, 46, 53)         # --color-ink-2   oklch(30% 0.014 260)
-MUTED = (88, 94, 103)        # --color-muted   oklch(48% 0.016 260)
-RULE = (212, 216, 222)       # --color-rule    oklch(88% 0.01 260)
-COBALT = (31, 80, 245)       # --color-accent  oklch(52% 0.25 265)
-COBALT_RULE = (98, 132, 248) # hairline on the cobalt field (paper at 30%)
-BAR = 5                      # --rule-bar (2px on a 430px-wide phone screen)
+PAPER = (10, 7, 4)           # --color-paper        oklch(13% 0.01 60)
+INK = (243, 238, 228)        # --color-ink          oklch(95% 0.014 85)
+INK_2 = (207, 202, 194)      # --color-ink-2        oklch(84% 0.012 80)
+MUTED = (147, 138, 130)      # --color-muted        oklch(64% 0.016 65)
+RULE = (54, 47, 41)          # --color-rule         oklch(31% 0.014 60)
+ACCENT = (245, 62, 54)       # --color-accent-text  oklch(64% 0.22 28), the red that reads on the dark sheet
+FIELD = (219, 3, 16)         # --color-accent       oklch(56% 0.228 28), the cover's red field
+FIELD_INK = (251, 250, 247)  # --color-accent-ink   oklch(98.5% 0.004 90)
+FIELD_RULE = (232, 120, 112) # hairline on the red field
+BAR = 10                     # --rule-bar (4px on a 430px-wide phone screen)
 FONTS = os.path.join(ROOT, "assets", "fonts")
-
-
-def face(name, size):
-    return ImageFont.truetype(os.path.join(FONTS, name), size)
+WEIGHT = {"Medium": 500, "SemiBold": 600}
 
 
 def display(size):
-    return face("BarlowCondensed-ExtraBold.ttf", size)
+    return ImageFont.truetype(os.path.join(FONTS, "Anton-Regular.ttf"), size)
 
 
 def label(size, weight="Medium"):
-    return face(f"Barlow-{weight}.ttf", size)
+    f = ImageFont.truetype(os.path.join(FONTS, "PublicSans.ttf"), size)
+    f.set_variation_by_axes([WEIGHT[weight]])
+    return f
+
+
+def duotone(pic):
+    """Print a picture in the off-white ink, as the theme asks: no colour photographs."""
+    g = ImageOps.autocontrast(ImageOps.grayscale(pic.convert("RGB")), cutoff=1)
+    out = ImageOps.colorize(g, PAPER, INK).convert("RGBA")
+    out.putalpha(pic.getchannel("A"))
+    return out
 
 
 def fit(draw, text, make, size, width, floor):
@@ -98,25 +107,25 @@ def fact_card(f, path, picture, league_name):
     left_w = W - 2 * M
     if picture:
         pic, is_head = picture
-        pic = pic.copy()
+        pic = duotone(pic)
         pic.thumbnail((440, 420))
         im.paste(pic, (W - M - pic.width, base - pic.height - (0 if is_head else 36)), pic)
         left_w = W - 2 * M - pic.width - 40
     if figure:
-        ff = fit(d, figure, display, 560, left_w, 200)
-        d.text((M - 8, base - 14), figure, font=ff, fill=COBALT, anchor="ls")
+        ff = fit(d, figure, display, 480, left_w, 200)
+        d.text((M - 8, base - 14), figure, font=ff, fill=ACCENT, anchor="ls")
     else:  # no number in this fact: the statement itself is the figure
-        size = 190
+        size = 170
         while size > 80:
             fs = display(size)
             lines = wrap(d, phrase.upper(), fs, left_w, 9)
-            if len(lines) * size * 0.92 <= 400 and all(d.textlength(x, font=fs) <= left_w for x in lines):
+            if len(lines) * size * 1.0 <= 400 and all(d.textlength(x, font=fs) <= left_w for x in lines):
                 break
             size -= 10
-        y = base - 22 - (len(lines) - 1) * size * 0.92
+        y = base - 22 - (len(lines) - 1) * size * 1.0
         for ln in lines:
-            d.text((M, y), ln, font=fs, fill=COBALT, anchor="ls")
-            y += size * 0.92
+            d.text((M, y), ln, font=fs, fill=ACCENT, anchor="ls")
+            y += size * 1.0
     d.rectangle((M, base, W - M, base + BAR), fill=INK)
 
     y = base + 40
@@ -145,25 +154,25 @@ def fact_card(f, path, picture, league_name):
 
 
 def fact_cover(big, sub, rows, corner, path):
-    """Cobalt field. `big` is the date or 'THIS WEEKEND', `sub` the line under it, `rows` up to 5 headlines."""
-    im = Image.new("RGB", (W, H), COBALT)
+    """Red field. `big` is the date or 'THIS WEEKEND', `sub` the line under it, `rows` up to 5 headlines."""
+    im = Image.new("RGB", (W, H), FIELD)
     d = ImageDraw.Draw(im)
-    top_bar(d, corner, "Record watch", PAPER)
-    fbig = fit(d, big, display, 420, W - 2 * M, 160)
-    d.text((M - 6, 160 + fbig.size * 0.80), big, font=fbig, fill=PAPER, anchor="ls")
+    top_bar(d, corner, "Record watch", FIELD_INK)
+    fbig = fit(d, big, display, 400, W - 2 * M, 160)
+    d.text((M - 6, 176 + fbig.size * 0.868), big, font=fbig, fill=FIELD_INK, anchor="ls")
     rows = rows[:5]
     fs = display(96)
     sub_lines = wrap(d, sub.upper(), fs, W - 2 * M, 2)
-    y = H - 130 - 84 * len(rows) - 92 * len(sub_lines) - 30  # the line sits on the list, the date owns the top
+    y = H - 130 - 84 * len(rows) - 102 * len(sub_lines) - 30  # the line sits on the list, the date owns the top
     for ln in sub_lines:
-        d.text((M, y + 70), ln, font=fs, fill=PAPER, anchor="ls")
-        y += 92
+        d.text((M, y + 70), ln, font=fs, fill=FIELD_INK, anchor="ls")
+        y += 102
     y = H - 130 - 84 * len(rows)
     for i, r in enumerate(rows):
-        d.rectangle((M, y, W - M, y + (1 if i else BAR)), fill=COBALT_RULE if i else PAPER)
+        d.rectangle((M, y, W - M, y + (1 if i else BAR)), fill=FIELD_RULE if i else FIELD_INK)
         fr = label(40, "SemiBold")
-        d.text((M, y + 58), wrap(d, r, fr, W - 2 * M, 1)[0], font=fr, fill=PAPER, anchor="ls")
+        d.text((M, y + 58), wrap(d, r, fr, W - 2 * M, 1)[0], font=fr, fill=FIELD_INK, anchor="ls")
         y += 84
-    d.rectangle((M, y, W - M, y + 1), fill=COBALT_RULE)
-    bottom_bar(d, PAPER, PAPER)
+    d.rectangle((M, y, W - M, y + 1), fill=FIELD_RULE)
+    bottom_bar(d, FIELD_INK, FIELD_INK)
     im.save(path, quality=93)
