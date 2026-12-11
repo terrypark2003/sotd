@@ -42,8 +42,8 @@ def main():
 
     print(f"▶ fetching {'weekend football' if args.weekend else 'games'} for {day} KST (as of {now:%Y-%m-%d %H:%M} UTC)")
     leagues = [args.slot] if args.slot else None
-    soccer = args.slot and next(l for l in LEAGUES if l["id"] == args.slot)["sport"] == "soccer"
-    tz, word = (ZoneInfo("Europe/London"), "today") if soccer else (ZoneInfo("America/New_York"), "tonight") if args.slot else (KST, "tonight")
+    sport = args.slot and next(l for l in LEAGUES if l["id"] == args.slot)["sport"]
+    tz, word = (ZoneInfo("Europe/London"), "today") if sport == "soccer" else (ZoneInfo("America/New_York"), "today" if sport == "football" else "tonight") if args.slot else (KST, "tonight")
     data = fetch_weekend(now) if args.weekend else fetch_games(now, leagues, 16 if args.slot else None)
     os.makedirs(out, exist_ok=True)
     json.dump(data, open(os.path.join(out, "games.json"), "w"), ensure_ascii=False, indent=1)

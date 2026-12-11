@@ -37,6 +37,8 @@ def season_year(sport, now):
         return t.year if t.month >= 7 else t.year - 1  # 2026 = 2026-27
     if sport == "basketball":
         return t.year + 1 if t.month >= 10 else t.year  # 2027 = 2026-27
+    if sport == "football":
+        return t.year if t.month >= 6 else t.year - 1  # 2026 = the season that ends in the 2027 Super Bowl
     return t.year
 
 
@@ -56,6 +58,9 @@ def roster(source, team_id):
     if not d:
         return out
     groups = d.get("athletes", [])
+    if source.startswith("football"):  # only active skill-position players with a career behind them; a full NFL roster is 90 names
+        groups = [{"items": [a for g in groups if g.get("position") == "offense" for a in g.get("items", [])
+                             if (a.get("position") or {}).get("abbreviation") in ("QB", "RB", "FB", "WR", "TE") and (a.get("experience") or {}).get("years", 0) >= 2]}]
     items = [a for g in groups for a in g.get("items", [])] if groups and "items" in groups[0] else groups
     for a in items:
         inj = a.get("injuries") or []
@@ -112,6 +117,15 @@ def career(league, pid, now):
             last = dict(zip(cats["averages"].get("labels", []), seasons[-1].get("stats", [])))
             out["avg"] = {"points": num(last.get("PTS")), "threes": num(last.get("3PT")), "assists": num(last.get("AST")), "rebounds": num(last.get("REB"))}
         return out
+    if sport == "football":
+        pa, ru, re_ = row("passing"), row("rushing"), row("receiving")
+        gp = num((pa or ru or re_).get("GP")) or 1
+        out = {"passYards": num(pa.get("YDS")), "passTDs": num(pa.get("TD")), "rushYards": num(ru.get("YDS")), "rushTDs": num(ru.get("TD")),
+               "recYards": num(re_.get("YDS")), "receptions": num(re_.get("REC")), "recTDs": num(re_.get("TD"))}
+        if not any(out.values()):
+            return None
+        out["avg"] = {k: v / gp for k, v in out.items()}
+        return out
     if sport == "baseball":
         b, p = row("career-batting"), row("career-pitching")
         if b:
@@ -131,7 +145,7 @@ def leaders(league, now):
     d = safe(f"https://sports.core.api.espn.com/v2/sports/{sport}/leagues/{code}/seasons/{season_year(sport, now)}/types/{ty}/leaders")
     if not d:
         return []
-    want = {"soccer": ("goals", "goalsLeaders"), "baseball": ("homeRuns",), "basketball": ()}[sport]
+    want = {"soccer": ("goals", "goalsLeaders"), "baseball": ("homeRuns",), "basketball": (), "football": ()}[sport]
     for c in d.get("categories", []):
         if c.get("name") in want:
             out = []
@@ -163,10 +177,14 @@ def standings(league):
 ROUND = {  # sport → stat: (minimum total before we care, step, big step). Big steps get a higher priority.
     "soccer": {"goals": (50, 50, 100), "assists": (50, 50, 100), "apps": (100, 100, 500)},
     "basketball": {"points": (5000, 1000, 10000), "threes": (500, 100, 1000), "assists": (1000, 500, 5000), "rebounds": (2500, 500, 5000), "games": (500, 100, 1000)},
+    "football": {"passYards": (10000, 5000, 10000), "passTDs": (50, 50, 100), "rushYards": (2000, 1000, 5000), "rushTDs": (20, 10, 50),
+                 "recYards": (2000, 1000, 5000), "receptions": (200, 100, 500), "recTDs": (20, 10, 50)},
     "baseball": {"homeRuns": (100, 50, 100), "hits": (500, 100, 500), "strikeouts": (1000, 100, 1000), "wins": (100, 50, 100), "games": (500, 100, 1000)},
 }
 UNIT = {"goals": "goal", "assists": "assist", "apps": "appearance", "points": "point", "threes": "three", "rebounds": "rebound",
-        "games": "game", "homeRuns": "home run", "hits": "hit", "strikeouts": "strikeout", "wins": "win"}
+        "games": "game", "homeRuns": "home run", "hits": "hit", "strikeouts": "strikeout", "wins": "win",
+        "passYards": "passing yard", "passTDs": "passing touchdown", "rushYards": "rushing yard", "rushTDs": "rushing touchdown",
+        "recYards": "receiving yard", "receptions": "reception", "recTDs": "receiving touchdown"}
 
 
 
@@ -177,6 +195,8 @@ def plausible(stat, c):
     fixed = {"goals": 2, "assists": 2, "apps": 1, "games": 1, "homeRuns": 2, "hits": 4, "strikeouts": 12, "wins": 1}
     if stat in fixed and not (stat == "assists" and avg):
         return fixed[stat]
+    if stat in ROUND["football"]:  # a big day for this player: about one and a half times his average game
+        return int(avg.get(stat, 0) * (1.5 if "Yards" in stat else 2)) + (10 if "Yards" in stat else 1)
     return {"points": int(avg.get("points", 25) + 12), "threes": int(avg.get("threes", 3) + 3),
             "rebounds": int(avg.get("rebounds", 7) + 5), "assists": int(avg.get("assists", 5) + 4)}.get(stat, 1)
 
@@ -337,7 +357,7 @@ def nba_game_facts(g, watched):
 
 # ---------------------------------------------------------------- driver
 def headshot(sport, pid):
-    folder = {"soccer": "soccer/players", "basketball": "nba/players", "baseball": "mlb/players"}[sport]
+    folder = {"soccer": "soccer/players", "basketball": "nba/players", "baseball": "mlb/players", "football": "nfl/players"}[sport]
     return f"https://a.espncdn.com/i/headshots/{folder}/full/{pid}.png"
 
 
@@ -412,7 +432,7 @@ def build_milestones(previews, now, save_state=True, check_pending=True, leagues
                 for f in streak_facts(g, team, table) + (table_facts(g, team, table) if sport == "soccer" else []):
                     facts.append({**base, **f})
                 for pid, name, inj in roster(lg["source"], team["id"]):
-                    if sport != "basketball" and pid not in watched:
+                    if sport not in ("basketball", "football") and pid not in watched:
                         continue
                     if inj == "Out":
                         continue

@@ -15,6 +15,10 @@ SOCCER = {"goals": "totalGoals", "assists": "goalAssists", "apps": "appearances"
 NBA = {"points": "points", "threes": "threePointFieldGoalsMade-threePointFieldGoalsAttempted", "assists": "assists", "rebounds": "rebounds"}
 
 
+NFL = {"passYards": ("passing", "passingYards"), "passTDs": ("passing", "passingTouchdowns"), "rushYards": ("rushing", "rushingYards"), "rushTDs": ("rushing", "rushingTouchdowns"),
+       "recYards": ("receiving", "receivingYards"), "receptions": ("receiving", "receptions"), "recTDs": ("receiving", "receivingTouchdowns")}
+
+
 def num(v):
     try:
         return float(str(v).split("-")[0].split("/")[0])
@@ -43,6 +47,16 @@ def box(league, event):
                     row = {k: num(st.get(v, 0)) for k, v in NBA.items()}
                     row["games"] = 1.0 if num(st.get("minutes", 0)) > 0 else 0.0
                     out[str(a["athlete"]["id"])] = row
+    elif lg["sport"] == "football":
+        for side in (d.get("boxscore") or {}).get("players") or []:
+            for block in side.get("statistics") or []:
+                keys = block.get("keys") or []
+                for a in block.get("athletes") or []:
+                    st = dict(zip(keys, a.get("stats") or []))
+                    row = out.setdefault(str(a["athlete"]["id"]), {})
+                    for stat, (name, key) in NFL.items():
+                        if name == block.get("name"):
+                            row[stat] = num(st.get(key, 0))
     return out
 
 

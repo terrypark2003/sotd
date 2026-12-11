@@ -21,12 +21,14 @@ from live import watching
 
 # due = UTC hour. Football goes out in the European morning, US sports in the US morning.
 SLOTS = [
+    {"name": "ucl", "due": 9},
     {"name": "epl", "due": 10},
     {"name": "called", "due": 13},  # predictions that came true since they were posted
     {"name": "laliga", "due": 11},
     {"name": "ligue1", "due": 12},
     {"name": "mlb", "due": 14},
     {"name": "nba", "due": 15},
+    {"name": "nfl", "due": 16},
     {"name": "weekend", "due": 16, "weekday": 4},  # Friday: Saturday/Sunday football
 ]
 POLL = 150  # seconds between looks at the live box scores
