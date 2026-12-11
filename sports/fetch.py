@@ -95,17 +95,20 @@ def normalize(event, league):
     }
 
 
-def fetch_games(now):
-    """Return {"results": [...], "previews": [...]} for the KST day around `now` (aware UTC datetime)."""
+def fetch_games(now, leagues=None, hours=None):
+    """Return {"results": [...], "previews": [...]} for the KST day around `now` (aware UTC datetime).
+
+    `leagues` limits it to those league ids; `hours` makes previews = games starting in the next N hours.
+    """
     result_from = now - timedelta(hours=RESULT_WINDOW_H)
     tomorrow_kst = (now.astimezone(KST) + timedelta(days=1)).replace(hour=PREVIEW_UNTIL_NEXT_DAY_H, minute=0, second=0, microsecond=0)
-    preview_until = tomorrow_kst.astimezone(timezone.utc)
+    preview_until = now + timedelta(hours=hours) if hours else tomorrow_kst.astimezone(timezone.utc)
     # ESPN `dates` is a calendar day in US time; three days cover both windows safely.
     days = [(now + timedelta(days=d)).strftime("%Y%m%d") for d in (-1, 0, 1)]
 
     results, previews, seen = [], [], set()
     for league in LEAGUES:
-        if not league["source"]:
+        if not league["source"] or (leagues and league["id"] not in leagues):
             continue
         for ymd in days:
             try:

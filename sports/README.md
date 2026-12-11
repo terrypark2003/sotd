@@ -57,3 +57,21 @@ python3 sports/daily.py --now 2026-12-07T06:00Z   # rebuild for a given moment (
 3. For auto-publish: connect the account to a Facebook Page (Accounts Center), create a Meta
    developer app with `instagram_basic` + `instagram_content_publish`, get a long-lived token,
    then add repo secrets `IG_USER_ID` and `IG_ACCESS_TOKEN`.
+
+## Posting schedule (hourly runner)
+
+`.github/workflows/sports-daily.yml` runs `sports/run_slots.py --publish` every hour at :17.
+Each league gets its own post, so more facts make it out than one combined carousel allowed.
+
+| Slot | Due (UTC) | Content |
+| --- | --- | --- |
+| `epl` | 10:00 | Premier League games in the next 16 hours |
+| `laliga` | 11:00 | La Liga |
+| `ligue1` | 12:00 | Ligue 1 |
+| `mlb` | 14:00 | MLB (nothing in the off-season) |
+| `nba` | 15:00 | NBA |
+| `weekend` | Friday 16:00 | Saturday and Sunday football |
+
+A slot stays due for 5 hours and is done once `sports/posts/<date>-<slot>/published.json` exists, so
+a run GitHub drops is caught up an hour later and nothing posts twice. A slot with no facts is skipped.
+Manual runs (`--slot` or `--now`) never write `sports/state/`.
