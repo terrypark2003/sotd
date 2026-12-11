@@ -65,12 +65,14 @@ Each league gets its own post, so more facts make it out than one combined carou
 
 | Slot | Due (UTC) | Content |
 | --- | --- | --- |
+| `ucl` | 09:00 | Champions League (matchdays only) |
 | `epl` | 10:00 | Premier League games in the next 16 hours |
 | `laliga` | 11:00 | La Liga |
 | `ligue1` | 12:00 | Ligue 1 |
 | `called` | 13:00 | "Called it": saved predictions that have come true (`daily.py --called`) |
 | `mlb` | 14:00 | MLB (nothing in the off-season) |
 | `nba` | 15:00 | NBA |
+| `nfl` | 16:00 | NFL: career passing, rushing and receiving milestones of active QB/RB/WR/TE with 2+ years, and team streaks |
 | `weekend` | Friday 16:00 | Saturday and Sunday football |
 
 A slot stays due for 5 hours and is done once `sports/posts/<date>-<slot>/published.json` exists, so

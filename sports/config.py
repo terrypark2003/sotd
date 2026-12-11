@@ -24,6 +24,8 @@ LEAGUES = [
     {"id": "epl", "name": "Premier League", "short": "EPL", "sport": "soccer", "source": "soccer/eng.1", "emoji": "⚽", "tags": ["#PremierLeague", "#EPL"]},
     {"id": "laliga", "name": "La Liga", "short": "La Liga", "sport": "soccer", "source": "soccer/esp.1", "emoji": "⚽", "tags": ["#LaLiga"]},
     {"id": "ligue1", "name": "Ligue 1", "short": "Ligue 1", "sport": "soccer", "source": "soccer/fra.1", "emoji": "⚽", "tags": ["#Ligue1"]},
+    {"id": "ucl", "name": "Champions League", "short": "UCL", "sport": "soccer", "source": "soccer/uefa.champions", "emoji": "⚽", "tags": ["#UCL", "#ChampionsLeague"]},
+    {"id": "nfl", "name": "NFL", "short": "NFL", "sport": "football", "source": "football/nfl", "emoji": "🏈", "tags": ["#NFL"]},
     {"id": "nba", "name": "NBA", "short": "NBA", "sport": "basketball", "source": "basketball/nba", "emoji": "🏀", "tags": ["#NBA"]},
     {"id": "mlb", "name": "MLB", "short": "MLB", "sport": "baseball", "source": "baseball/mlb", "emoji": "⚾", "tags": ["#MLB"]},
     {"id": "kbo", "name": "KBO", "short": "KBO", "sport": "baseball", "source": None, "emoji": "⚾", "tags": ["#KBO", "#프로야구"]},
