@@ -20,6 +20,7 @@ from config import BUILD, ROOT
 # due = UTC hour. Football goes out in the European morning, US sports in the US morning.
 SLOTS = [
     {"name": "epl", "due": 10},
+    {"name": "called", "due": 13},  # predictions that came true since they were posted
     {"name": "laliga", "due": 11},
     {"name": "ligue1", "due": 12},
     {"name": "mlb", "due": 14},
@@ -65,7 +66,7 @@ def main():
         out = os.path.join(BUILD, key)
         shutil.rmtree(out, ignore_errors=True)
         cmd = [sys.executable, os.path.join(HERE, "daily.py"), "--now", now.isoformat(), "--out", out]
-        cmd += ["--weekend"] if s["name"] == "weekend" else ["--slot", s["name"]]
+        cmd += ["--" + s["name"]] if s["name"] in ("weekend", "called") else ["--slot", s["name"]]
         if manual:
             cmd.append("--dry-run")
         print(f"▶ {key}", flush=True)

@@ -2,7 +2,7 @@ name: SOTD posts (Record Watch)
 
 # Every hour, sports/run_slots.py posts whatever is due and not yet posted to @sotd.sports:
 #   10:00 UTC Premier League · 11:00 La Liga · 12:00 Ligue 1 · 14:00 MLB · 15:00 NBA
-#   Friday 16:00 UTC "this weekend" football
+#   13:00 UTC "called it" (saved predictions that came true) · Friday 16:00 UTC "this weekend" football
 # A slot with no record-watch facts that day is skipped. A run GitHub drops or delays is caught
 # up by the next hour's run (each slot stays due for 5 hours), and no slot is ever posted twice.
 # Images are committed to sports/posts/<date>-<slot>/ because Instagram fetches them by public URL.
@@ -14,7 +14,7 @@ on:
       slot:
         description: "Which post to build now (due = whatever the clock says is due)"
         type: choice
-        options: ["due", "epl", "laliga", "ligue1", "mlb", "nba", "weekend"]
+        options: ["due", "epl", "laliga", "ligue1", "called", "mlb", "nba", "weekend"]
         default: "due"
       now:
         description: "Build as of this UTC time (e.g. 2026-12-12T10:17Z). Empty = now"

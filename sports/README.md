@@ -68,6 +68,7 @@ Each league gets its own post, so more facts make it out than one combined carou
 | `epl` | 10:00 | Premier League games in the next 16 hours |
 | `laliga` | 11:00 | La Liga |
 | `ligue1` | 12:00 | Ligue 1 |
+| `called` | 13:00 | "Called it": saved predictions that have come true (`daily.py --called`) |
 | `mlb` | 14:00 | MLB (nothing in the off-season) |
 | `nba` | 15:00 | NBA |
 | `weekend` | Friday 16:00 | Saturday and Sunday football |
