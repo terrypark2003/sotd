@@ -82,6 +82,6 @@ Manual runs (`--slot` or `--now`) never write `sports/state/`.
 After a slot's carousel is published, the runner also posts:
 
 - a Reel: `sports/reel.py` joins the cover and the first four cards into a silent 13 second 9:16 `reel.mp4` (needs ffmpeg), and `publish.py --reel` posts it.
-- a Threads carousel: `sports/threads.py`, only when the `THREADS_USER_ID` and `THREADS_ACCESS_TOKEN` secrets are set.
+- a Threads carousel: `sports/threads.py`, only when the `THREADS_USER_ID` and `THREADS_ACCESS_TOKEN` secrets are set. The text is a 500-byte cut of the caption and the league goes in as the topic tag. `--dry-run` prints the text and image URLs. The workflow input `threads_only` posts one existing `sports/posts/<folder>` to Threads and nothing else.
 
 If either fails the run goes red, but the carousel is already marked published and is never repeated.
