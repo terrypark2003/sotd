@@ -13,9 +13,11 @@ import os
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 
 from config import BUILD, ROOT
+from live import watching
 
 # due = UTC hour. Football goes out in the European morning, US sports in the US morning.
 SLOTS = [
@@ -27,6 +29,7 @@ SLOTS = [
     {"name": "nba", "due": 15},
     {"name": "weekend", "due": 16, "weekday": 4},  # Friday: Saturday/Sunday football
 ]
+POLL = 150  # seconds between looks at the live box scores
 CATCH_UP = 5  # hours after `due` in which a missed slot is still posted
 POSTS = os.path.join(ROOT, "sports", "posts")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,11 +46,57 @@ def commit(msg, *paths):
         git("push", "-q")
 
 
+def publish(key, out, manual):
+    """Commit the kit to sports/posts/<key>/, post it everywhere, then commit the proof. False = the carousel did not go out."""
+    post = os.path.join(POSTS, key)
+    shutil.rmtree(post, ignore_errors=True)
+    os.makedirs(post)
+    subprocess.run([sys.executable, os.path.join(HERE, "reel.py"), out])  # no reel.mp4 if this fails; the carousel still goes out
+    for f in os.listdir(out):
+        if f.endswith(".jpg") or f in ("caption.txt", "reel.mp4"):
+            shutil.copy(os.path.join(out, f), post)
+    commit(f"sports: post {key}", post)  # Instagram fetches the images from the public raw URL
+    url = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/{os.environ.get('GITHUB_REF_NAME', 'main')}/sports/posts/{key}"
+    if subprocess.run([sys.executable, os.path.join(HERE, "publish.py"), post, url]).returncode:
+        return False  # no published.json, so this is tried again
+    ok = True
+    # extras: a failure here turns the run red but never repeats the carousel
+    if os.path.exists(os.path.join(post, "reel.mp4")) and subprocess.run([sys.executable, os.path.join(HERE, "publish.py"), post, url, "--reel"]).returncode:
+        ok = False
+    if os.environ.get("THREADS_USER_ID") and os.environ.get("THREADS_ACCESS_TOKEN") and subprocess.run([sys.executable, os.path.join(HERE, "threads.py"), post, url]).returncode:
+        ok = False
+    commit(f"sports: posted {key}", post, *([] if manual or not os.path.isdir(os.path.join(ROOT, "sports", "state")) else [os.path.join(ROOT, "sports", "state")]))
+    return ok
+
+
+def watch(minutes):
+    """Until the next hourly run takes over: every few minutes, post any saved prediction that has just come true in a live game."""
+    end = time.time() + minutes * 60
+    failed = False
+    while time.time() < end:
+        now = datetime.now(timezone.utc)
+        if not watching(now, now + timedelta(seconds=end - time.time())):
+            print("= live: no predicted game on before the next run")
+            break
+        key = f"{now:%Y-%m-%d}-live-{now:%H%M}"
+        out = os.path.join(BUILD, key)
+        if subprocess.run([sys.executable, os.path.join(HERE, "daily.py"), "--live", "--now", now.isoformat(), "--out", out]).returncode:
+            failed = True
+        elif not os.path.exists(os.path.join(out, "EMPTY")):
+            print(f"▶ {key}", flush=True)
+            if not publish(key, out, False):
+                failed = True
+                subprocess.run(["git", "-C", ROOT, "checkout", "--", "sports/state"])  # put the prediction back so the next pass tries again
+        time.sleep(POLL)
+    return failed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--now")
     ap.add_argument("--slot", choices=[s["name"] for s in SLOTS], help="build this slot regardless of the clock (manual run: never writes state)")
     ap.add_argument("--publish", action="store_true")
+    ap.add_argument("--watch", type=int, default=0, help="after the slots, watch live games for this many minutes and post records as they fall (needs --publish)")
     args = ap.parse_args()
     now = datetime.fromisoformat(args.now.replace("Z", "+00:00")) if args.now else datetime.now(timezone.utc)
     manual = bool(args.slot or args.now)
@@ -59,8 +108,7 @@ def main():
         elif not (s["due"] <= now.hour < s["due"] + CATCH_UP and s.get("weekday", now.weekday()) == now.weekday()):
             continue
         key = f"{now:%Y-%m-%d}-{s['name']}"
-        post = os.path.join(POSTS, key)
-        if os.path.exists(os.path.join(post, "published.json")):
+        if os.path.exists(os.path.join(POSTS, key, "published.json")):
             print(f"= {key}: already posted")
             continue
         out = os.path.join(BUILD, key)
@@ -80,23 +128,10 @@ def main():
             continue
         if not (os.environ.get("IG_USER_ID") and os.environ.get("IG_ACCESS_TOKEN")):
             sys.exit("IG_USER_ID / IG_ACCESS_TOKEN are not set")
-        shutil.rmtree(post, ignore_errors=True)
-        os.makedirs(post)
-        subprocess.run([sys.executable, os.path.join(HERE, "reel.py"), out])  # no reel.mp4 if this fails; the carousel still goes out
-        for f in os.listdir(out):
-            if f.endswith(".jpg") or f in ("caption.txt", "reel.mp4"):
-                shutil.copy(os.path.join(out, f), post)
-        commit(f"sports: post {key}", post)  # Instagram fetches the images from the public raw URL
-        url = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/{os.environ.get('GITHUB_REF_NAME', 'main')}/sports/posts/{key}"
-        if subprocess.run([sys.executable, os.path.join(HERE, "publish.py"), post, url]).returncode:
-            failed = True  # no published.json, so the next hourly run tries this slot again
-            continue
-        # extras: a failure here turns the run red but never repeats the carousel
-        if os.path.exists(os.path.join(post, "reel.mp4")) and subprocess.run([sys.executable, os.path.join(HERE, "publish.py"), post, url, "--reel"]).returncode:
+        if not publish(key, out, manual):
             failed = True
-        if os.environ.get("THREADS_USER_ID") and os.environ.get("THREADS_ACCESS_TOKEN") and subprocess.run([sys.executable, os.path.join(HERE, "threads.py"), post, url]).returncode:
-            failed = True
-        commit(f"sports: posted {key}", post, *([] if manual or not os.path.isdir(os.path.join(ROOT, "sports", "state")) else [os.path.join(ROOT, "sports", "state")]))
+    if args.watch and args.publish and not manual:
+        failed = watch(args.watch) or failed
     sys.exit(1 if failed else 0)
 
 

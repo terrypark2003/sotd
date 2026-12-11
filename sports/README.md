@@ -85,3 +85,10 @@ After a slot's carousel is published, the runner also posts:
 - a Threads carousel: `sports/threads.py`, only when the `THREADS_USER_ID` and `THREADS_ACCESS_TOKEN` secrets are set. The text is a 500-byte cut of the caption and the league goes in as the topic tag. `--dry-run` prints the text and image URLs. The workflow input `threads_only` posts one existing `sports/posts/<folder>` to Threads and nothing else.
 
 If either fails the run goes red, but the carousel is already marked published and is never repeated.
+
+### Just now (live)
+
+Each saved prediction keeps the player's total before the game, the ESPN event id and the start time. After its slots, a scheduled
+run stays up for 55 minutes (`run_slots.py --watch 55`) and looks at the box scores of predicted games every 150 seconds
+(`sports/live.py`). When total-before + this game reaches the target, a "JUST NOW" post goes out and the prediction leaves the
+state file, so the next day's "Called it" post only carries what the live watch missed. Covers soccer and NBA box scores.

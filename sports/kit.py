@@ -1,18 +1,20 @@
 # games.json → 4:5 카드 이미지(표지·스코어보드·경기 카드)와 caption.txt 를 만드는 모듈
 import io
+import json
 import os
 from datetime import datetime
 import urllib.request
 
 from PIL import Image, ImageDraw, ImageFont
 
-from config import ACCENT, BG, FONT_BOLD, FONT_SEMI, HANDLE, INK, KST, LEAGUES, LIVE_RED, MAX_SLIDES, MUTED, PANEL
+from config import ACCENT, BG, FONT_BOLD, FONT_SEMI, HANDLE, INK, KST, LEAGUES, LIVE_RED, MAX_SLIDES, MUTED, PANEL, ROOT
 from facts import build_facts, kst, polish, when_label
 from polymarket import game_odds
 import cards
 
 W, H = 1080, 1350
 LEAGUE = {l["id"]: l for l in LEAGUES}
+HANDLES = json.load(open(os.path.join(ROOT, "sports", "data", "handles.json")))
 WEEKDAY = "월화수목금토일"
 
 
@@ -352,6 +354,12 @@ def fact_cover(now, picked, path, weekend=None, tz=KST, word="tonight"):
     im.save(path, quality=92)
 
 
+def team_handles(f):
+    """Instagram handles of the two teams in a fact's game."""
+    table = HANDLES.get(LEAGUE[f["league"]]["sport"], {})
+    return [table[n] for n in (f.get("game") or "").split(" vs ") if n in table]
+
+
 def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight", called=False):
     os.makedirs(out_dir, exist_ok=True)
     cache_dir = os.path.join(os.path.dirname(out_dir.rstrip("/")), "logos")
@@ -364,7 +372,7 @@ def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight", ca
     corner = names[0] if len(names) == 1 else "Football" if all(LEAGUE[f["league"]]["sport"] == "soccer" for f in picked) else "Tonight's games"
     if called and len(names) > 1:
         corner = "Results"
-    cards.fact_cover("CALLED IT" if called else "THIS WEEKEND" if weekend else f"{t:%b} {t.day}".upper(), "We said it. It happened." if called else "Records that could fall Sat & Sun" if weekend else f"Records that could fall {word}",
+    cards.fact_cover("JUST NOW" if called == "live" else "CALLED IT" if called else "THIS WEEKEND" if weekend else f"{t:%b} {t.day}".upper(), "We said it today. It just happened." if called == "live" else "We said it. It happened." if called else "Records that could fall Sat & Sun" if weekend else f"Records that could fall {word}",
                      [f["headline"] for f in picked], corner, slides[0])
     for f in picked:
         p = os.path.join(out_dir, f"{len(slides) + 1:02d}-{f['league']}-{f['kind']}.jpg")
@@ -373,20 +381,25 @@ def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight", ca
         cards.fact_card(f, p, pic if pic[0] else None, LEAGUE[f["league"]]["name"])
         slides.append(p)
     if called:
-        out = ["✅ CALLED IT", "We said these records could fall. They fell.", ""]
+        out = ["🚨 JUST NOW", "We said it could fall today. It just did.", ""] if called == "live" else ["✅ CALLED IT", "We said these records could fall. They fell.", ""]
     elif weekend:
         sat, sun = (datetime.strptime(x, "%Y-%m-%d") for x in weekend)
         span = f"{sat:%b} {sat.day}-{sun.day}" if sat.month == sun.month else f"{sat:%b} {sat.day} - {sun:%b} {sun.day}"
         out = [f"🔮 RECORD WATCH | This weekend, {span}", "Football records that could fall on Saturday and Sunday.", ""]
     else:
         out = [f"🔮 RECORD WATCH | {t:%a}, {t:%b} {t.day}", f"Records that could fall {word}.", ""]
-    odds_done = set()
+    odds_done, tagged = set(), []
     for f in picked:
         # "is 1 goal away" + "from tying …" reads as one sentence; anything else is two short ones
         out.append(f"{LEAGUE[f['league']]['emoji']} {f['headline']}{' ' if f['detail'].startswith('from ') else '. '}{f['detail']}.")
         tail = " · ".join(x for x in (f.get("game"), f.get("when")) if x)
         if tail and f["kind"] != "achieved":
             out.append(f"   {tail}")
+        # tag the clubs' official accounts, once each and at most 20 a caption (Instagram's limit)
+        new = [h for h in team_handles(f) if h not in tagged][:20 - len(tagged)]
+        if new:
+            tagged += new
+            out.append("   " + " ".join("@" + h for h in new))
         # win probabilities as data only (no link), once per game
         g = f.get("game")
         if g and g not in odds_done:
