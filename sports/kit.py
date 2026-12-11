@@ -354,10 +354,12 @@ def fact_cover(now, picked, path, weekend=None, tz=KST, word="tonight"):
     im.save(path, quality=92)
 
 
-def team_handles(f):
-    """Instagram handles of the two teams in a fact's game."""
-    table = HANDLES.get(LEAGUE[f["league"]]["sport"], {})
-    return [table[n] for n in (f.get("game") or "").split(" vs ") if n in table]
+def fact_handles(f):
+    """Instagram handles for a fact: its player (by ESPN id) first, then the two teams in its game."""
+    sport = LEAGUE[f["league"]]["sport"]
+    player = HANDLES["players"].get(sport, {}).get((f.get("player") or {}).get("id"))
+    table = HANDLES.get(sport, {})
+    return ([player] if player else []) + [table[n] for n in (f.get("game") or "").split(" vs ") if n in table]
 
 
 def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight", called=False):
@@ -395,8 +397,8 @@ def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight", ca
         tail = " · ".join(x for x in (f.get("game"), f.get("when")) if x)
         if tail and f["kind"] != "achieved":
             out.append(f"   {tail}")
-        # tag the clubs' official accounts, once each and at most 20 a caption (Instagram's limit)
-        new = [h for h in team_handles(f) if h not in tagged][:20 - len(tagged)]
+        # tag the player's and the clubs' official accounts, once each and at most 20 a caption (Instagram's limit)
+        new = [h for h in fact_handles(f) if h not in tagged][:20 - len(tagged)]
         if new:
             tagged += new
             out.append("   " + " ".join("@" + h for h in new))
