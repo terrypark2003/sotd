@@ -341,7 +341,7 @@ def headshot(sport, pid):
     return f"https://a.espncdn.com/i/headshots/{folder}/full/{pid}.png"
 
 
-def build_milestones(previews, now, save_state=True, check_pending=True):
+def build_milestones(previews, now, save_state=True, check_pending=True, leagues=None):
     """→ list of fact dicts for today's games, plus updates sports/state/pending.json."""
     watch = json.load(open(os.path.join(DATA, "watchlist.json")))
     all_tables = json.load(open(os.path.join(DATA, "alltime.json")))["tables"]
@@ -349,7 +349,10 @@ def build_milestones(previews, now, save_state=True, check_pending=True):
     skipped = [t["key"] for t in all_tables if not t.get("verified")]
     if skipped:
         print(f"  ! skipping unverified all-time tables: {skipped}")
-    pending_prev = json.load(open(STATE)) if check_pending and os.path.exists(STATE) else []  # the weekend post never reports "achieved"
+    pending_all = json.load(open(STATE)) if os.path.exists(STATE) else []
+    mine = lambda p: not leagues or p["league"] in leagues  # a per-league post only settles and replaces its own league's predictions
+    pending_prev = [p for p in pending_all if mine(p)] if check_pending else []  # the weekend post never reports "achieved"
+    pending_other = [p for p in pending_all if not mine(p)]
     facts, pending_new, careers = [], [], {}
 
     def get_career(league, pid):
@@ -415,7 +418,7 @@ def build_milestones(previews, now, save_state=True, check_pending=True):
     seen = {(p["pid"], p["stat"], p["target"]) for p in pending_new}
     if save_state:
         os.makedirs(os.path.dirname(STATE), exist_ok=True)
-        json.dump(pending_new + [p for p in keep if (p["pid"], p["stat"], p["target"]) not in seen], open(STATE, "w"), ensure_ascii=False, indent=1)
+        json.dump(pending_new + [p for p in keep if (p["pid"], p["stat"], p["target"]) not in seen] + pending_other, open(STATE, "w"), ensure_ascii=False, indent=1)
     return facts
 
 

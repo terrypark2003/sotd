@@ -329,17 +329,17 @@ def fact_card(f, path, cache_dir, index=None):
     im.save(path, quality=92)
 
 
-def fact_cover(now, picked, path, weekend=None):
+def fact_cover(now, picked, path, weekend=None, tz=KST, word="tonight"):
     im = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(im)
-    t = now.astimezone(KST)
+    t = now.astimezone(tz)
     d.text((60, 90), "RECORD WATCH", font=font(FONT_BOLD, 34), fill=ACCENT)
     if weekend:
         d.text((60, 165), "THIS WEEKEND", font=font(FONT_BOLD, 118), fill=INK)
         d.text((60, 360), "Records that could fall Sat & Sun", font=font(FONT_BOLD, 58), fill=INK)
     else:
         d.text((60, 140), f"{t:%b} {t.day}".upper(), font=font(FONT_BOLD, 190), fill=INK)
-        d.text((60, 360), "Records that could fall tonight", font=font(FONT_BOLD, 58), fill=INK)
+        d.text((60, 360), f"Records that could fall {word}", font=font(FONT_BOLD, 58), fill=INK)
     d.rounded_rectangle((60, 480, W - 60, H - 130), radius=36, fill=PANEL)
     y, fh, fd = 530, font(FONT_BOLD, 40), font(FONT_SEMI, 32)
     for f in picked[:5]:
@@ -351,25 +351,25 @@ def fact_cover(now, picked, path, weekend=None):
     im.save(path, quality=92)
 
 
-def build_fact_kit(facts, now, out_dir, weekend=None):
+def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight"):
     os.makedirs(out_dir, exist_ok=True)
     cache_dir = os.path.join(os.path.dirname(out_dir.rstrip("/")), "logos")
     picked = pick_facts(facts)
     if not picked:
         return [], ""
     slides = [os.path.join(out_dir, "01-cover.jpg")]
-    fact_cover(now, picked, slides[0], weekend)
+    fact_cover(now, picked, slides[0], weekend, tz, word)
     for f in picked:
         p = os.path.join(out_dir, f"{len(slides) + 1:02d}-{f['league']}-{f['kind']}.jpg")
         fact_card(f, p, cache_dir)
         slides.append(p)
-    t = now.astimezone(KST)
+    t = now.astimezone(tz)
     if weekend:
         sat, sun = (datetime.strptime(x, "%Y-%m-%d") for x in weekend)
         span = f"{sat:%b} {sat.day}-{sun.day}" if sat.month == sun.month else f"{sat:%b} {sat.day} - {sun:%b} {sun.day}"
         out = [f"🔮 RECORD WATCH | This weekend, {span}", "Football records that could fall on Saturday and Sunday.", ""]
     else:
-        out = [f"🔮 RECORD WATCH | {t:%a}, {t:%b} {t.day}", "Records that could fall tonight.", ""]
+        out = [f"🔮 RECORD WATCH | {t:%a}, {t:%b} {t.day}", f"Records that could fall {word}.", ""]
     odds_done = set()
     for f in picked:
         # "is 1 goal away" + "from tying …" reads as one sentence; anything else is two short ones

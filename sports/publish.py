@@ -48,6 +48,7 @@ def main():
         time.sleep(10)
     r = call(f"{user}/media_publish", creation_id=creation)
     print("✔ published media id", r["id"])
+    json.dump({"media_id": r["id"], "slides": len(slides)}, open(os.path.join(kit, "published.json"), "w"))  # run_slots.py skips a slot once this exists
 
 
 if __name__ == "__main__":
