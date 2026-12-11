@@ -1,0 +1,44 @@
+[
+ {
+  "pid": "3078576",
+  "name": "Derrick White",
+  "league": "nba",
+  "stat": "threes",
+  "target": 1200,
+  "done": "1,200 career NBA threes",
+  "team_logo": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/bos.png",
+  "date": "2026-12-12",
+  "have": 1197.0,
+  "event": "401909456",
+  "start": "2026-12-12T01:00Z",
+  "game": "Celtics vs Spurs"
+ },
+ {
+  "pid": "6578",
+  "name": "Harrison Barnes",
+  "league": "nba",
+  "stat": "threes",
+  "target": 1600,
+  "done": "1,600 career NBA threes",
+  "team_logo": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/sa.png",
+  "date": "2026-12-12",
+  "have": 1598.0,
+  "event": "401909456",
+  "start": "2026-12-12T01:00Z",
+  "game": "Celtics vs Spurs"
+ },
+ {
+  "pid": "5104157",
+  "name": "Victor Wembanyama",
+  "league": "nba",
+  "stat": "points",
+  "target": 5000,
+  "done": "5,000 career NBA points",
+  "team_logo": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/sa.png",
+  "date": "2026-12-12",
+  "have": 4964.0,
+  "event": "401909456",
+  "start": "2026-12-12T01:00Z",
+  "game": "Celtics vs Spurs"
+ }
+]
