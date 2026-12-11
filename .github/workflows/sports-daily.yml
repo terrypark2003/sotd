@@ -50,7 +50,8 @@ jobs:
       - name: Build and post what is due
         run: |
           pip install --quiet pillow
-          command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg   # for the Reel
+          # ffmpeg is for the Reel; without it the carousel still goes out
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; } || echo "::warning::ffmpeg could not be installed, no Reel this run"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ -n "${{ github.event.inputs.threads_only }}" ]; then
