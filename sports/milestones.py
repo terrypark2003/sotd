@@ -341,6 +341,28 @@ def headshot(sport, pid):
     return f"https://a.espncdn.com/i/headshots/{folder}/full/{pid}.png"
 
 
+def achieved_fact(p, c):
+    return {"kind": "achieved", "priority": 9, "league": p["league"], "headline": f"{short(p['name'])} did it",
+            "detail": f"{p['done']} · now on {units(p['stat'], c[p['stat']])}", "context": "We called it", "when": "DONE",
+            "player": {"id": p["pid"], "name": p["name"], "headshot": headshot(LEAGUE[p["league"]]["sport"], p["pid"])}, "team_logo": p.get("team_logo")}
+
+
+def settle_pending(now, save_state=True):
+    """The "called it" post: facts for every saved prediction that has come true. Those leave the state file, and so do ones older than two days."""
+    pending = json.load(open(STATE)) if os.path.exists(STATE) else []
+    cutoff = (now.astimezone(KST) - timedelta(days=2)).strftime("%Y-%m-%d")
+    facts, keep = [], []
+    for p in pending:
+        c = career(p["league"], p["pid"], now)
+        if c and c.get(p["stat"], 0) >= p["target"]:
+            facts.append(achieved_fact(p, c))
+        elif p.get("date", "") >= cutoff:
+            keep.append(p)
+    if save_state and len(keep) != len(pending):
+        json.dump(keep, open(STATE, "w"), ensure_ascii=False, indent=1)
+    return facts
+
+
 def build_milestones(previews, now, save_state=True, check_pending=True, leagues=None):
     """→ list of fact dicts for today's games, plus updates sports/state/pending.json."""
     watch = json.load(open(os.path.join(DATA, "watchlist.json")))
@@ -352,7 +374,7 @@ def build_milestones(previews, now, save_state=True, check_pending=True, leagues
     pending_all = json.load(open(STATE)) if os.path.exists(STATE) else []
     mine = lambda p: not leagues or p["league"] in leagues  # a per-league post only settles and replaces its own league's predictions
     pending_prev = [p for p in pending_all if mine(p)] if check_pending else []  # the weekend post never reports "achieved"
-    pending_other = [p for p in pending_all if not mine(p)]
+    pending_other = [p for p in pending_all if p not in pending_prev]  # kept as they are (the "called it" post settles them)
     facts, pending_new, careers = [], [], {}
 
     def get_career(league, pid):
@@ -364,9 +386,7 @@ def build_milestones(previews, now, save_state=True, check_pending=True, leagues
     for p in pending_prev:
         c = get_career(p["league"], p["pid"])
         if c and c.get(p["stat"], 0) >= p["target"]:
-            facts.append({"kind": "achieved", "priority": 9, "league": p["league"], "headline": f"{short(p['name'])} did it",
-                          "detail": f"{p['done']} · now on {units(p['stat'], c[p['stat']])}", "context": "We called it yesterday", "when": "DONE",
-                          "player": {"id": p["pid"], "name": p["name"], "headshot": headshot(LEAGUE[p["league"]]["sport"], p["pid"])}, "team_logo": p.get("team_logo")})
+            facts.append(achieved_fact(p, c))
 
     by_league = {}
     for g in previews:

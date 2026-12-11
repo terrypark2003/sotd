@@ -2,6 +2,7 @@
 """
 Usage:
   IG_USER_ID=... IG_ACCESS_TOKEN=... python3 sports/publish.py <kit_dir> <public_base_url>
+  IG_USER_ID=... IG_ACCESS_TOKEN=... python3 sports/publish.py <kit_dir> <public_base_url> --reel   # posts <kit_dir>/reel.mp4 as a Reel
 
 <public_base_url> must serve the kit's JPEGs, e.g.
   https://raw.githubusercontent.com/<owner>/<repo>/<branch>/sports/posts/2026-12-07
@@ -25,9 +26,31 @@ def call(path, **params):
         return json.load(r)
 
 
+def wait(creation, tries):
+    """Containers are processed asynchronously; wait until this one is ready."""
+    for _ in range(tries):
+        st = json.load(urllib.request.urlopen(f"{API}/{creation}?fields=status_code&access_token={os.environ['IG_ACCESS_TOKEN']}"))
+        if st.get("status_code") == "FINISHED":
+            return
+        if st.get("status_code") == "ERROR":
+            sys.exit(f"container error: {st}")
+        time.sleep(10)
+
+
+def reel(kit, base, user):
+    caption = open(os.path.join(kit, "caption.txt")).read()
+    creation = call(f"{user}/media", media_type="REELS", video_url=f"{base}/reel.mp4", caption=caption, share_to_feed="false")["id"]
+    wait(creation, 30)  # video takes longer than images
+    r = call(f"{user}/media_publish", creation_id=creation)
+    print("✔ published reel id", r["id"])
+    json.dump({"media_id": r["id"]}, open(os.path.join(kit, "reel.json"), "w"))
+
+
 def main():
     kit, base = sys.argv[1], sys.argv[2].rstrip("/")
     user = os.environ["IG_USER_ID"]
+    if "--reel" in sys.argv:
+        return reel(kit, base, user)
     slides = sorted(f for f in os.listdir(kit) if f.endswith(".jpg"))
     caption = open(os.path.join(kit, "caption.txt")).read()
     if not slides:
@@ -39,13 +62,7 @@ def main():
         print("  item", f, r["id"])
     r = call(f"{user}/media", media_type="CAROUSEL", children=",".join(children), caption=caption)
     creation = r["id"]
-    for _ in range(12):  # items are processed asynchronously; wait until the container is ready
-        st = json.load(urllib.request.urlopen(f"{API}/{creation}?fields=status_code&access_token={os.environ['IG_ACCESS_TOKEN']}"))
-        if st.get("status_code") == "FINISHED":
-            break
-        if st.get("status_code") == "ERROR":
-            sys.exit(f"container error: {st}")
-        time.sleep(10)
+    wait(creation, 12)
     r = call(f"{user}/media_publish", creation_id=creation)
     print("✔ published media id", r["id"])
     json.dump({"media_id": r["id"], "slides": len(slides)}, open(os.path.join(kit, "published.json"), "w"))  # run_slots.py skips a slot once this exists

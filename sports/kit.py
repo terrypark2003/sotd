@@ -352,7 +352,7 @@ def fact_cover(now, picked, path, weekend=None, tz=KST, word="tonight"):
     im.save(path, quality=92)
 
 
-def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight"):
+def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight", called=False):
     os.makedirs(out_dir, exist_ok=True)
     cache_dir = os.path.join(os.path.dirname(out_dir.rstrip("/")), "logos")
     picked = pick_facts(facts)
@@ -362,7 +362,9 @@ def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight"):
     t = now.astimezone(tz)
     names = list(dict.fromkeys(LEAGUE[f["league"]]["name"] for f in picked))
     corner = names[0] if len(names) == 1 else "Football" if all(LEAGUE[f["league"]]["sport"] == "soccer" for f in picked) else "Tonight's games"
-    cards.fact_cover("THIS WEEKEND" if weekend else f"{t:%b} {t.day}".upper(), "Records that could fall Sat & Sun" if weekend else f"Records that could fall {word}",
+    if called and len(names) > 1:
+        corner = "Results"
+    cards.fact_cover("CALLED IT" if called else "THIS WEEKEND" if weekend else f"{t:%b} {t.day}".upper(), "We said it. It happened." if called else "Records that could fall Sat & Sun" if weekend else f"Records that could fall {word}",
                      [f["headline"] for f in picked], corner, slides[0])
     for f in picked:
         p = os.path.join(out_dir, f"{len(slides) + 1:02d}-{f['league']}-{f['kind']}.jpg")
@@ -370,7 +372,9 @@ def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight"):
         pic = (head, True) if head else (logo(f.get("team_logo"), cache_dir, 340), False)
         cards.fact_card(f, p, pic if pic[0] else None, LEAGUE[f["league"]]["name"])
         slides.append(p)
-    if weekend:
+    if called:
+        out = ["✅ CALLED IT", "We said these records could fall. They fell.", ""]
+    elif weekend:
         sat, sun = (datetime.strptime(x, "%Y-%m-%d") for x in weekend)
         span = f"{sat:%b} {sat.day}-{sun.day}" if sat.month == sun.month else f"{sat:%b} {sat.day} - {sun:%b} {sun.day}"
         out = [f"🔮 RECORD WATCH | This weekend, {span}", "Football records that could fall on Saturday and Sunday.", ""]
@@ -381,7 +385,7 @@ def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight"):
         # "is 1 goal away" + "from tying …" reads as one sentence; anything else is two short ones
         out.append(f"{LEAGUE[f['league']]['emoji']} {f['headline']}{' ' if f['detail'].startswith('from ') else '. '}{f['detail']}.")
         tail = " · ".join(x for x in (f.get("game"), f.get("when")) if x)
-        if tail:
+        if tail and f["kind"] != "achieved":
             out.append(f"   {tail}")
         # win probabilities as data only (no link), once per game
         g = f.get("game")
@@ -390,8 +394,8 @@ def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight"):
             odds = game_odds(g, now)
             if odds:
                 out.append(f"   📊 Polymarket: {odds}")
-    out += ["", "We'll update the numbers on matchday. Follow along." if weekend else "Follow along. Tomorrow we tell you which ones fell.", ""]
-    tags = ["#RecordWatch", "#SportsStats", "#WeekendFootball" if weekend else "#OnThisNight"]
+    out += ["", "Follow to see the next one before it happens." if called else "We'll update the numbers on matchday. Follow along." if weekend else "Follow along. Tomorrow we tell you which ones fell.", ""]
+    tags = ["#RecordWatch", "#SportsStats", "#CalledIt" if called else "#WeekendFootball" if weekend else "#OnThisNight"]
     for lg in LEAGUES:
         if any(f["league"] == lg["id"] for f in picked):
             tags += lg["tags"]
