@@ -19,6 +19,9 @@ on:
       now:
         description: "Build as of this UTC time (e.g. 2026-12-12T10:17Z). Empty = now"
         default: ""
+      threads_only:
+        description: "Threads test: post this existing folder under sports/posts (e.g. 2026-12-10) to Threads only. Nothing else runs"
+        default: ""
       publish:
         description: "Publish to Instagram"
         type: choice
@@ -50,6 +53,10 @@ jobs:
           command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg   # for the Reel
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "${{ github.event.inputs.threads_only }}" ]; then
+            python3 sports/threads.py "sports/posts/${{ github.event.inputs.threads_only }}" "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/sports/posts/${{ github.event.inputs.threads_only }}"
+            exit 0
+          fi
           args=""
           # manual runs with a slot or a time never write sports/state (run_slots.py handles that)
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.publish }}" = "true" ]; then args="$args --publish"; fi
