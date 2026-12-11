@@ -28,6 +28,11 @@ on:
         type: choice
         options: ["false", "true"]
         default: "false"
+      watch:
+        description: "After posting, watch live games for 55 minutes like a scheduled run (needs publish, slot due and no time)"
+        type: choice
+        options: ["false", "true"]
+        default: "false"
 
 permissions:
   contents: write
@@ -63,7 +68,8 @@ jobs:
           # manual runs with a slot or a time never write sports/state (run_slots.py handles that)
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.publish }}" = "true" ]; then args="$args --publish"; fi
           # scheduled runs then watch live games until the next hourly run and post a predicted record the moment it falls
-          if [ "${{ github.event_name }}" = "schedule" ]; then args="$args --watch 55"; fi
+          # (a manual run with watch=true does the same: it stands in for a scheduled run GitHub did not start)
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.watch }}" = "true" ]; then args="$args --watch 55"; fi
           if [ -n "${{ github.event.inputs.slot }}" ] && [ "${{ github.event.inputs.slot }}" != "due" ]; then args="$args --slot ${{ github.event.inputs.slot }}"; fi
           if [ -n "${{ github.event.inputs.now }}" ]; then args="$args --now ${{ github.event.inputs.now }}"; fi
           python3 sports/run_slots.py $args
