@@ -3,12 +3,12 @@
 Theme: Hallmark v2.0.0 · Manifesto (picked by the user from eight rendered samples, 2026-12-11).
 Cards use the dark sheet, the cover is the one red-inverted surface (red field, near-white type).
 Rules kept from the theme: one accent hue, square edges, hairlines and one heavy bar, no shadow, no gradient,
-display type always Anton in capitals, labels in Public Sans sentence case, pictures printed in the off-white ink.
+display type always Anton in capitals, labels in Public Sans sentence case, pictures in full colour.
 """
 import os
 import re
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont
 
 from config import HANDLE, ROOT
 
@@ -36,14 +36,6 @@ def label(size, weight="Medium"):
     f = ImageFont.truetype(os.path.join(FONTS, "PublicSans.ttf"), size)
     f.set_variation_by_axes([WEIGHT[weight]])
     return f
-
-
-def duotone(pic):
-    """Print a picture in the off-white ink, as the theme asks: no colour photographs."""
-    g = ImageOps.autocontrast(ImageOps.grayscale(pic.convert("RGB")), cutoff=1)
-    out = ImageOps.colorize(g, PAPER, INK).convert("RGBA")
-    out.putalpha(pic.getchannel("A"))
-    return out
 
 
 def fit(draw, text, make, size, width, floor):
@@ -107,7 +99,6 @@ def fact_card(f, path, picture, league_name):
     left_w = W - 2 * M
     if picture:
         pic, is_head = picture
-        pic = duotone(pic)
         pic.thumbnail((440, 420))
         im.paste(pic, (W - M - pic.width, base - pic.height - (0 if is_head else 36)), pic)
         left_w = W - 2 * M - pic.width - 40
