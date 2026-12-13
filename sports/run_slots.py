@@ -87,8 +87,12 @@ def watch(minutes):
         elif not os.path.exists(os.path.join(out, "EMPTY")):
             print(f"▶ {key}", flush=True)
             if not publish(key, out, False):
-                failed = True
-                subprocess.run(["git", "-C", ROOT, "checkout", "--", "sports/state"])  # put the prediction back so the next pass tries again
+                # put the prediction back, drop the unposted folder, and stop: the next hourly run tries once more.
+                # Retrying every pass sent a refused post to Instagram 16 times in an hour.
+                subprocess.run(["git", "-C", ROOT, "checkout", "--", "sports/state"])
+                shutil.rmtree(os.path.join(POSTS, key), ignore_errors=True)
+                commit(f"sports: drop unposted {key}", os.path.join(POSTS, key))
+                return True
         time.sleep(POLL)
     return failed
 

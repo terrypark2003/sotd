@@ -13,6 +13,7 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -22,8 +23,11 @@ API = "https://graph.facebook.com/v21.0"
 def call(path, **params):
     params["access_token"] = os.environ["IG_ACCESS_TOKEN"]
     req = urllib.request.Request(f"{API}/{path}", data=urllib.parse.urlencode(params).encode())
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:  # say why Instagram refused; the body never holds the token
+        sys.exit(f"Instagram API {path.split('/')[-1]} failed: HTTP {e.code} {e.read().decode(errors='replace')[:500]}")
 
 
 def wait(creation, tries):
