@@ -382,11 +382,11 @@ def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight", ca
         head = logo((f.get("player") or {}).get("headshot"), cache_dir, 600)  # headshot if ESPN has one, else the team logo
         pic = (head, True) if head else (logo(f.get("team_logo"), cache_dir, 340), False)
         pics.append(pic if pic[0] else None)
-    cards.fact_cover("JUST NOW" if called == "live" else "CALLED IT" if called else "THIS WEEKEND" if weekend else f"{t:%b} {t.day}".upper(), "We said it today. It just happened." if called == "live" else "We said it. It happened." if called else "Records that could fall Sat & Sun" if weekend else f"Records that could fall {word}",
+    cards.fact_cover("JUST NOW" if called == "live" else "CALLED IT" if called else "THIS WEEKEND" if weekend else f"{t:%b} {t.day}".upper(),
                      picked[0], pics[0], len(picked) - 1, corner, slides[0], theme)
-    for f, pic in zip(picked, pics):
+    for i, (f, pic) in enumerate(zip(picked, pics)):
         p = os.path.join(out_dir, f"{len(slides) + 1:02d}-{f['league']}-{f['kind']}.jpg")
-        cards.fact_card(f, p, pic, LEAGUE[f["league"]]["name"], inner)
+        cards.fact_card(f, p, pic, LEAGUE[f["league"]]["name"], inner, f"{i + 2}/{len(picked) + 1}", i == len(picked) - 1)
         slides.append(p)
     if called:
         out = ["🚨 JUST NOW", "We said it could fall today. It just did.", ""] if called == "live" else ["✅ CALLED IT", "We said these records could fall. They fell.", ""]

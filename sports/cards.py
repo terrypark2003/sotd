@@ -31,7 +31,7 @@ WEIGHT = {"Medium": 500, "SemiBold": 600}
 # the three sheets: same type and rules, different ground. `figure` is the colour of the giant number.
 THEMES = {
     "dark": dict(bg=PAPER, ink=INK, ink2=INK_2, muted=MUTED, rule=RULE, figure=ACCENT),
-    "bone": dict(bg=INK, ink=PAPER, ink2=(62, 55, 49), muted=(122, 113, 104), rule=(208, 201, 189), figure=FIELD),
+    "bone": dict(bg=INK, ink=PAPER, ink2=(62, 55, 49), muted=(104, 96, 88), rule=(208, 201, 189), figure=FIELD),
     "red": dict(bg=FIELD, ink=FIELD_INK, ink2=FIELD_INK, muted=FIELD_INK, rule=FIELD_RULE, figure=PAPER),
 }
 
@@ -89,41 +89,18 @@ def top_bar(d, left, right, ink):
     d.rectangle((M, 124, W - M, 124 + BAR), fill=ink)
 
 
-def bottom_bar(d, ink, muted):
-    d.text((M, H - 60), HANDLE, font=label(32, "SemiBold"), fill=ink, anchor="ls")
-    d.text((W - M, H - 60), "Data: ESPN", font=label(32), fill=muted, anchor="rs")
+def bottom_bar(d, ink, muted, right="Data: ESPN"):
+    d.text((M, H - 60), HANDLE, font=label(34, "SemiBold"), fill=ink, anchor="ls")
+    d.text((W - M, H - 60), right, font=label(34), fill=muted, anchor="rs")
 
 
-def hero(im, d, t, f, picture, name_y, base, box, fig_max):
-    """Name, then the giant figure and the picture standing on one heavy rule at `base`. Returns the phrase."""
-    name, figure, phrase = split_headline(f["headline"])
-    fn = fit(d, name.upper(), display, 150, W - 2 * M, 84)
-    d.text((M, name_y), name.upper(), font=fn, fill=t["ink"], anchor="ls")
-    left_w = W - 2 * M
-    if picture:
-        pic, is_head = picture
-        pic = pic.copy()
-        pic.thumbnail(box)
-        im.paste(pic, (W - M - pic.width, base - pic.height - (0 if is_head else 36)), pic)
-        left_w = W - 2 * M - pic.width - 40
-    if figure:
-        ff = fit(d, figure, display, fig_max, left_w, 200)
-        d.text((M - 8, base - 14), figure, font=ff, fill=t["figure"], anchor="ls")
-    else:  # no number in this fact: the statement itself is the figure
-        size = 170
-        while size > 80:
-            fs = display(size)
-            lines = wrap(d, phrase.upper(), fs, left_w, 9)
-            if len(lines) * size * 1.0 <= 400 and all(d.textlength(x, font=fs) <= left_w for x in lines):
-                break
-            size -= 10
-        y = base - 22 - (len(lines) - 1) * size * 1.0
-        for ln in lines:
-            d.text((M, y), ln, font=fs, fill=t["figure"], anchor="ls")
-            y += size * 1.0
-        phrase = ""
-    d.rectangle((M, base, W - M, base + BAR), fill=t["ink"])
-    return phrase
+def hairline(d, y, t):
+    d.rectangle((M, y, W - M, y + 1), fill=t["rule"])
+
+
+def ink_top(d, text, f):
+    """How far the ink of `text` rises above its baseline."""
+    return -d.textbbox((0, 0), text, font=f, anchor="ls")[1]
 
 
 def num(text):
@@ -131,8 +108,20 @@ def num(text):
     return int(m.group().replace(",", "")) if m else None
 
 
+def parts(f):
+    """(name, figure, phrase, detail) for a fact. A record that fell leads with the record, not with 'did it'."""
+    name, figure, phrase = split_headline(f["headline"])
+    detail = f["detail"]
+    if f["kind"] == "achieved":
+        m = re.match(r"^([\d,]+(?:st|nd|rd|th)?) (.+?)(?: · (.*))?$", detail)
+        if m:
+            figure, phrase, detail = m.group(1).upper(), m.group(2), m.group(3) or ""
+    detail = re.sub(r"(?: · )?Last five: [WDL]{5}", "", detail).strip(" ·")
+    return name, figure, phrase, detail.replace(" · ", ", ")
+
+
 def fact_picture(f):
-    """What to draw in place of the 'right now' row: ('form', 'WWDLW'), ('bar', now, target), ('ladder', rows) or None."""
+    """What to draw under the text: ('form', 'WWDLW'), ('cells', n, left), ('bar', now, target), ('ladder', rows) or None."""
     detail, ctx = f["detail"], f.get("context") or ""
     m = re.search(r"Last five: ([WDL]{5})", detail)
     if m:
@@ -145,63 +134,162 @@ def fact_picture(f):
     if f["kind"] == "round":
         now, target = num(ctx), num(detail)
         if now and target and now < target:
-            return "bar", now, target
+            left = target - now
+            if left <= 40:  # a bar to scale would look finished; count the last stretch one by one instead
+                return "cells", 10 if left <= 5 else 20 if left <= 10 else 40, left, now, target
+            if left / target >= 0.05:  # nearer than that a bar to scale looks finished, so the "right now" row stays
+                return "bar", now, target
     return None
 
 
-def fact_card(f, path, picture, league_name, theme="dark"):
-    """`picture` is (RGBA image, is_headshot) or None."""
+def hero(im, d, t, f, picture, top, base, box, fig_max):
+    """Name, then the giant figure and the picture standing on one heavy rule at `base`. Returns (phrase, detail)."""
+    name, figure, phrase, detail = parts(f)
+    name = name.upper()
+    fn = fit(d, name, display, 150, W - 2 * M, 84)
+    names = wrap(d, name, fn, W - 2 * M, 2)  # a name too long even at the floor takes two lines
+    left_w = W - 2 * M
+    pic_top = base
+    if picture:
+        pic, is_head = picture
+        pic = pic.crop(pic.getbbox())  # ESPN pads its headshots; the padding must not steal the figure's room
+        n = len(figure or "")
+        pic.thumbnail((box[0] + 60, box[1]) if n == 1 else (box[0] - 100, box[1]) if n >= 3 else box)
+        x = W - M - pic.width
+        if not is_head and t["bg"] == FIELD:  # a badge sinks into the red field; stand it on a bone plate
+            pad = 28
+            pic.thumbnail((box[0] - 2 * pad - 60, box[1] - 2 * pad - 60))
+            x = W - M - pic.width - pad
+            d.rectangle((x - pad, base - pic.height - 2 * pad, W - M, base), fill=INK)
+            im.paste(pic, (x, base - pic.height - pad), pic)
+            x, pic_top = x - pad, base - pic.height - 2 * pad
+        else:
+            im.paste(pic, (x, base - pic.height), pic)
+            pic_top = base - pic.height
+        left_w = x - M - 40
+    cap = ink_top(d, "H", fn)
+    name_base = top + cap + (len(names) - 1) * int(fn.size * 1.02)  # baseline of the last name line
+    room = base - 14 - name_base - 36  # height left for the figure
+    fig_top = base
+    if figure:
+        size = fig_max
+        while size > 160 and (d.textlength(figure, font=display(size)) > left_w or ink_top(d, figure, display(size)) > room):
+            size -= 4
+        ff = display(size)
+        d.text((M - 8, base - 14), figure, font=ff, fill=t["figure"], anchor="ls")
+        fig_top = base - 14 - ink_top(d, figure, ff)
+    else:  # no number in this fact: the statement itself is the figure
+        text = phrase.upper()
+        size = min(400, int(room / 0.85))
+        while size > 170 and d.textlength(text, font=display(size)) > left_w:
+            size -= 10
+        fs = display(size)
+        lines = [text]
+        if d.textlength(text, font=fs) > left_w:
+            while size > 80:
+                fs = display(size)
+                lines = wrap(d, text, fs, left_w, 9)
+                if len(lines) * size <= min(400, room) and all(d.textlength(x, font=fs) <= left_w for x in lines):
+                    break
+                size -= 10
+        y = base - 22 - (len(lines) - 1) * size
+        fig_top = y - ink_top(d, lines[0], fs)
+        for ln in lines:
+            d.text((M, y), ln, font=fs, fill=t["figure"], anchor="ls")
+            y += size
+        phrase = ""
+    # the name sits on what is below it, so a short figure does not leave a hole under the name
+    widest = max(d.textlength(x, font=fn) for x in names)
+    floor = fig_top - 44 if widest <= left_w else min(fig_top, pic_top) - 44
+    y = max(name_base, floor) - (len(names) - 1) * int(fn.size * 1.02)
+    for ln in names:
+        d.text((M, y), ln, font=fn, fill=t["ink"], anchor="ls")
+        y += int(fn.size * 1.02)
+    d.rectangle((M, base, W - M, base + BAR), fill=t["ink"])
+    return phrase, detail
+
+
+def phrase_block(d, t, phrase, y, size):
+    """The Anton line under the heavy rule; two lines when one cannot hold it. Returns the y below it."""
+    if not phrase:
+        return y
+    text = phrase.upper()
+    fp = fit(d, text, display, size, W - 2 * M, 72)
+    for ln in wrap(d, text, fp, W - 2 * M, 2):
+        d.text((M, y + ink_top(d, "H", fp)), ln, font=fp, fill=t["ink"], anchor="ls")
+        y += int(fp.size * 1.0)
+    return y + 10
+
+
+def fact_card(f, path, picture, league_name, theme="dark", pos="", last=False):
+    """`picture` is (RGBA image, is_headshot) or None. `pos` is the slide's place in the post, e.g. '2/5'."""
     t = THEMES[theme]
     im = Image.new("RGB", (W, H), t["bg"])
     d = ImageDraw.Draw(im)
-    top_bar(d, league_name, (f.get("when") or "").title().replace(" Uk", " UK").replace(" Et", " ET").replace(" Pm", " PM").replace(" Am", " AM"), t["ink"])
+    top_bar(d, league_name, pos, t["ink"])
     extra = fact_picture(f)
-    ladder = extra and extra[0] == "ladder"
+    kind = extra and extra[0]
     base = 700 if extra else 760  # the fact's picture needs more room below than the row it replaces
-    phrase = hero(im, d, t, f, picture, 270 if extra else 290, base, (440, 380 if extra else 420), 400 if extra else 480)
+    phrase, detail = hero(im, d, t, f, picture, 166, base, (440, 380 if extra else 420), 400 if extra else 480)
+    if kind == "ladder":  # the rungs say who and how many; the line above only names the list
+        m = re.search(r"on the (.+ list)", detail)
+        detail = m.group(1) if m else detail
 
-    y = base + 40
-    if phrase:
-        fp = fit(d, phrase.upper(), display, 124, W - 2 * M, 72)
-        d.text((M, y + fp.size * 0.74), phrase.upper(), font=fp, fill=t["ink"], anchor="ls")
-        y += fp.size * 0.74 + 34
+    ctx = (f.get("context") or "").replace(" · ", ", ")
+    when = (f.get("when") or "").title().replace(" Uk", " UK").replace(" Et", " ET").replace(" Pm", " PM").replace(" Am", " AM")
+    rows = []
+    if not extra and any(c.isdigit() for c in ctx):
+        rows.append(("Right now", ctx))
+    if f.get("game"):
+        rows.append((f["game"], "" if when == "Done" else when))
+    tall = {"form": 196, "cells": 150, "bar": 150, "ladder": 152, None: 0}[kind]
+    block = H - 130 - 76 * len(rows) - tall
+
+    y = phrase_block(d, t, phrase, base + 40, 124)
     fb = label(42)
-    detail = re.sub(r"\s*Last five: [WDL]{5}", "", f["detail"]).replace(" · ", ", ") if extra and extra[0] == "form" else f["detail"].replace(" · ", ", ")
-    for ln in wrap(d, detail[:1].upper() + detail[1:], fb, W - 2 * M, 3) if detail else []:
+    lines = int((block - 20 - y) // 56)  # never let the sentence run into the rule below it
+    for ln in wrap(d, detail[:1].upper() + detail[1:], fb, W - 2 * M, min(3, lines)) if detail and lines > 0 else []:
         d.text((M, y + 40), ln, font=fb, fill=t["ink2"], anchor="ls")
         y += 56
 
-    ctx = (f.get("context") or "").replace(" · ", ", ")
-    rows = [(k, v) for k, v in (("Right now" if any(c.isdigit() for c in ctx) else "Watch", ctx), ("Game", f.get("game"))) if v]
-    if extra:
-        rows = rows[-1:] if f.get("game") else []
-    tall = {"form": 196, "bar": 150, "ladder": 152, None: 0}[extra and extra[0]]
-    y = H - 130 - 76 * len(rows) - tall
-    d.rectangle((M, y, W - M, y + BAR), fill=t["ink"])
-    if extra and extra[0] == "form":
-        d.text((M, y + 52), "Last five", font=label(32), fill=t["muted"], anchor="ls")
-        gap, tw = 12, (W - 2 * M - 4 * 12) // 5
-        for i, c in enumerate(extra[1]):
+    y = block
+    if extra or rows:
+        d.rectangle((M, y, W - M, y + BAR), fill=t["ink"])
+    if kind == "form":
+        d.text((M, y + 52), "Last five, then this one", font=label(34), fill=t["muted"], anchor="ls")
+        gap, tw = 12, (W - 2 * M - 5 * 12) // 6
+        for i, c in enumerate(extra[1] + "?"):
             x = M + i * (tw + gap)
             box = (x, y + 76, x + tw, y + 176)
             if c == "W":
                 d.rectangle(box, fill=t["figure"])
-            elif c == "D":
-                d.rectangle(box, outline=t["ink"], width=3)
-            else:
+            elif c == "L":
                 d.rectangle(box, fill=t["rule"])
-            d.text((x + tw / 2, y + 126), c, font=display(64), fill=t["bg"] if c == "W" else t["ink"], anchor="mm")
-    elif extra and extra[0] == "bar":
-        _, now, target = extra
+            else:
+                d.rectangle(box, outline=t["figure"] if c == "?" else t["ink"], width=6 if c == "?" else 3)
+            d.text((x + tw / 2, y + 126), c, font=display(64), fill=t["bg"] if c == "W" else t["figure"] if c == "?" else t["ink"], anchor="mm")
+    elif kind in ("cells", "bar"):
+        now, target = extra[-2], extra[-1]
         d.text((M, y + 56), f"{now:,} now", font=label(36, "SemiBold"), fill=t["ink"], anchor="ls")
         d.text((W - M, y + 56), f"{target:,}", font=label(36, "SemiBold"), fill=t["figure"], anchor="rs")
-        d.rectangle((M, y + 84, W - M, y + 124), fill=t["rule"])
-        d.rectangle((M, y + 84, M + int((W - 2 * M) * now / target), y + 124), fill=t["figure"])
-    elif ladder:
+        if kind == "cells":
+            n, left = extra[1], extra[2]
+            gap = 6
+            cw = (W - 2 * M - (n - 1) * gap) / n
+            for i in range(n):
+                x = M + i * (cw + gap)
+                if i < n - left:
+                    d.rectangle((x, y + 84, x + cw, y + 124), fill=t["figure"])
+                else:
+                    d.rectangle((x, y + 84, x + cw, y + 124), outline=t["ink"], width=3)
+        else:
+            d.rectangle((M, y + 84, W - M, y + 124), outline=t["ink"], width=3)
+            d.rectangle((M, y + 84, M + int((W - 2 * M) * now / target), y + 124), fill=t["figure"])
+    elif kind == "ladder":
         for i, (rank, who, total, me) in enumerate(extra[1]):
             yy = y + 76 * i
             if i:
-                d.rectangle((M, yy, W - M, yy + 1), fill=t["rule"])
+                hairline(d, yy, t)
             ink = t["figure"] if me else t["ink"]
             d.text((M, yy + 56), rank, font=label(36, "SemiBold"), fill=ink, anchor="ls")
             fw = fit(d, who.upper(), display, 48, W - 2 * M - 320, 30)
@@ -209,36 +297,48 @@ def fact_card(f, path, picture, league_name, theme="dark"):
             d.text((W - M, yy + 58), total, font=display(48), fill=ink, anchor="rs")
     y += tall
     for i, (k, v) in enumerate(rows):
-        d.rectangle((M, y, W - M, y + (1 if i or extra else BAR)), fill=t["rule"] if i or extra else t["ink"])
-        d.text((M, y + 52), k, font=label(32), fill=t["muted"], anchor="ls")
-        fv = fit(d, v, lambda s: label(s, "SemiBold"), 36, W - 2 * M - 260, 24)
+        if i or extra:
+            hairline(d, y, t)
+        game = i == len(rows) - 1 and f.get("game")  # the game and its time read as one line
+        fv = fit(d, v, lambda s: label(s, "SemiBold" if not game else "Medium"), 36, W - 2 * M - 260, 24)
         d.text((W - M, y + 52), v, font=fv, fill=t["ink"], anchor="rs")
+        fk = fit(d, k, lambda s: label(s, "SemiBold"), 36, W - 2 * M - d.textlength(v, font=fv) - 40, 24) if game else label(34)
+        d.text((M, y + 52), k, font=fk, fill=t["ink"] if game else t["muted"], anchor="ls")
         y += 76
-    d.rectangle((M, y, W - M, y + 1), fill=t["rule"])
-    bottom_bar(d, t["ink"], t["muted"])
+    hairline(d, y, t)
+    if last:
+        bottom_bar(d, t["ink"], t["ink"], "Follow for the next one" if f["kind"] == "achieved" else "Follow to see which fell")
+    else:
+        bottom_bar(d, t["ink"], t["muted"])
     im.save(path, quality=93)
 
 
-def fact_cover(big, sub, lead, picture, more, corner, path, theme="red"):
-    """The day's best fact as a poster. `big` is the date or 'THIS WEEKEND', `sub` the line under it, `more` how many other facts follow."""
+def fact_cover(big, lead, picture, more, corner, path, theme="red"):
+    """The day's best fact as a poster. `big` is the date, 'THIS WEEKEND' or 'CALLED IT'; `more` how many other facts follow."""
     t = THEMES[theme]
     im = Image.new("RGB", (W, H), t["bg"])
     d = ImageDraw.Draw(im)
-    top_bar(d, corner, "Record watch", t["ink"])
+    top_bar(d, "Record watch", corner, t["ink"])
     d.text((M, 236), big, font=display(84), fill=t["figure"], anchor="ls")
-    fs = fit(d, sub, label, 36, W - 2 * M - d.textlength(big, font=display(84)) - 40, 24)
-    d.text((W - M, 236), sub, font=fs, fill=t["ink"], anchor="rs")
-    base = 990
-    phrase = hero(im, d, t, lead, picture, 420, base, (560, 520), 560)
-    y = base + 40
-    if phrase:
-        fp = fit(d, phrase.upper(), display, 124, W - 2 * M, 72)
-        d.text((M, y + fp.size * 0.74), phrase.upper(), font=fp, fill=t["ink"], anchor="ls")
-    y = H - 130 - 76
-    d.rectangle((M, y, W - M, y + 1), fill=t["rule"])
-    d.text((M, y + 52), lead.get("game") or "", font=label(34, "SemiBold"), fill=t["ink"], anchor="ls")
-    if more:
-        d.text((W - M, y + 52), f"+ {more} more inside", font=label(34), fill=t["ink"], anchor="rs")
-    d.rectangle((M, y + 76, W - M, y + 77), fill=t["rule"])
+    base = 900
+    phrase, detail = hero(im, d, t, lead, picture, 290, base, (560, 500), 500)
+    y = phrase_block(d, t, phrase, base + 40, 104)
+    detail = re.sub(r" on the .+ list$", " all-time", detail)  # one line on the cover; the card names the list
+    row = H - 130 - 76
+    fb = label(34)
+    lines = int((row - 12 - y) // 44)
+    for ln in wrap(d, detail[:1].upper() + detail[1:], fb, W - 2 * M, min(2, lines)) if detail and lines > 0 else []:  # what the number is away from
+        d.text((M, y + 34), ln, font=fb, fill=t["ink2"], anchor="ls")
+        y += 44
+    hairline(d, row, t)
+    right = W - M
+    if more:  # the swipe cue: a square arrow after the count
+        d.rectangle((right - 44, row + 38, right - 8, row + 42), fill=t["ink"])
+        d.polygon([(right - 14, row + 28), (right, row + 40), (right - 14, row + 52)], fill=t["ink"])
+        d.text((right - 60, row + 52), f"{more} more inside", font=label(36, "SemiBold"), fill=t["ink"], anchor="rs")
+        right -= 60 + d.textlength(f"{more} more inside", font=label(36, "SemiBold")) + 40
+    game = lead.get("game") or (lead.get("context") if lead["kind"] == "achieved" else "") or ""
+    d.text((M, row + 52), game, font=fit(d, game, label, 36, right - M, 24), fill=t["ink"], anchor="ls")
+    hairline(d, row + 76, t)
     bottom_bar(d, t["ink"], t["muted"])
     im.save(path, quality=93)
