@@ -343,7 +343,8 @@ def nba_game_facts(g, watched):
         for i in inj.get("injuries", []):
             a = i.get("athlete", {})
             if i.get("status") == "Out" and str(a.get("id")) in watched:
-                out.append({"kind": "injury", "priority": 5, "headline": f"{short(a.get('displayName', ''))} is out", "detail": f"{inj['team']['displayName']} · {i.get('details', {}).get('type') or i.get('type', {}).get('description') or 'Out'}", "context": "Injury", "player": {"id": str(a.get("id")), "name": a.get("displayName")}})
+                out.append({"kind": "injury", "priority": 5, "headline": f"{short(a.get('displayName', ''))} is out", "detail": f"{inj['team']['displayName']} · {i.get('details', {}).get('type') or i.get('type', {}).get('description') or 'Out'}", "context": "Injury", "team_logo": inj["team"].get("logo"),  # his own club, not whichever side the game row carries
+                            "player": {"id": str(a.get("id")), "name": a.get("displayName"), "headshot": headshot("basketball", a.get("id"))}})
     p = s.get("predictor") or {}
     try:
         hp = float(p.get("homeTeam", {}).get("gameProjection"))
