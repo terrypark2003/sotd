@@ -374,13 +374,19 @@ def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight", ca
     corner = names[0] if len(names) == 1 else "Football" if all(LEAGUE[f["league"]]["sport"] == "soccer" for f in picked) else "Tonight's games"
     if called and len(names) > 1:
         corner = "Results"
-    cards.fact_cover("JUST NOW" if called == "live" else "CALLED IT" if called else "THIS WEEKEND" if weekend else f"{t:%b} {t.day}".upper(), "We said it today. It just happened." if called == "live" else "We said it. It happened." if called else "Records that could fall Sat & Sun" if weekend else f"Records that could fall {word}",
-                     [f["headline"] for f in picked], corner, slides[0])
+    # the sheet (dark, bone, red) turns with the day and the league, so posts next to each other differ
+    theme = ("dark", "bone", "red")[(t.toordinal() + list(LEAGUE).index(picked[0]["league"]) + (1 if weekend else 2 if called else 0)) % 3]
+    inner = "dark" if theme == "red" else theme  # red is a cover colour; its cards are dark
+    pics = []
     for f in picked:
-        p = os.path.join(out_dir, f"{len(slides) + 1:02d}-{f['league']}-{f['kind']}.jpg")
         head = logo((f.get("player") or {}).get("headshot"), cache_dir, 600)  # headshot if ESPN has one, else the team logo
         pic = (head, True) if head else (logo(f.get("team_logo"), cache_dir, 340), False)
-        cards.fact_card(f, p, pic if pic[0] else None, LEAGUE[f["league"]]["name"])
+        pics.append(pic if pic[0] else None)
+    cards.fact_cover("JUST NOW" if called == "live" else "CALLED IT" if called else "THIS WEEKEND" if weekend else f"{t:%b} {t.day}".upper(), "We said it today. It just happened." if called == "live" else "We said it. It happened." if called else "Records that could fall Sat & Sun" if weekend else f"Records that could fall {word}",
+                     picked[0], pics[0], len(picked) - 1, corner, slides[0], theme)
+    for f, pic in zip(picked, pics):
+        p = os.path.join(out_dir, f"{len(slides) + 1:02d}-{f['league']}-{f['kind']}.jpg")
+        cards.fact_card(f, p, pic, LEAGUE[f["league"]]["name"], inner)
         slides.append(p)
     if called:
         out = ["🚨 JUST NOW", "We said it could fall today. It just did.", ""] if called == "live" else ["✅ CALLED IT", "We said these records could fall. They fell.", ""]
