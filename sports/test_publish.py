@@ -1,4 +1,5 @@
-# ????? ??? ??? ?? ?? ?? ??? ????.
+# 인스타그램 게시 제한과 오류 후 실제 게시 확인을 검증한다.
+import json
 import io
 import os
 import sys
@@ -130,3 +131,36 @@ class PublishTests(unittest.TestCase):
                 publish.main()
             get.assert_called_once()
             send.assert_not_called()
+
+    def test_error_reconciles_once(self):
+        item = dict(id="new", permalink="link", timestamp="2026-12-16T04:44:56+0000",
+                    media_type="CAROUSEL_ALBUM", caption="Five  straight")
+        (self.root / "caption.txt").write_text("Five straight")
+        (self.root / "01.jpg").touch()
+        (self.root / "02.jpg").touch()
+        responses = [{"id": "1"}, {"id": "2"}, {"id": "album"}, SystemExit(75)]
+        with patch.object(sys, "argv", ["publish", str(self.root), "https://example.org"]), \
+                patch.object(publish, "call", side_effect=responses) as send, patch.object(publish, "wait"), \
+                patch.object(publish, "request", side_effect=[{"data": []}, {"data": []}, {"data": [item]}]), \
+                patch("time.sleep"), patch("time.time", return_value=1797396295):
+            publish.main()
+        self.assertEqual(send.call_count, 4)
+        proof = json.loads((self.root / "published.json").read_text())
+        self.assertEqual((proof["media_id"], proof["slides"], proof["permalink"]), ("new", 2, "link"))
+
+    def test_unverified_never_reposts(self):
+        item = dict(id="a", media_type="VIDEO", caption="caption", timestamp="2026-12-16T04:44:56Z")
+        for rows in ([], [item, dict(item, id="b")], [dict(item, caption="caption changed")],
+                     [dict(item, timestamp="2026-12-15T04:44:56Z")], [dict(item, media_type="CAROUSEL_ALBUM")]):
+            with patch.object(publish, "call", side_effect=TimeoutError) as send, patch("time.sleep"), \
+                    patch("time.time", return_value=1797396295), patch.object(publish, "request", return_value={"data": rows}):
+                with self.assertRaises(SystemExit):
+                    publish.finish("user", "container", "caption", True)
+                send.assert_called_once()
+
+    def test_reel_lost_response(self):
+        item = dict(id="a", media_type="VIDEO", caption="caption", timestamp="2026-12-16T04:44:56Z")
+        with patch.object(publish, "call", return_value={}) as send, patch("time.sleep"), \
+                patch("time.time", return_value=1797396295), patch.object(publish, "request", return_value={"data": [item]}):
+            self.assertEqual(publish.finish("user", "container", "caption", True)["media_id"], "a")
+            send.assert_called_once()

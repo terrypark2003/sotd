@@ -9,6 +9,8 @@ Usage:
 Graph API only ingests carousel items by public URL, so the workflow commits the day's
 images first and passes that raw URL here.
 """
+from datetime import datetime
+from http.client import HTTPException
 import json
 from pathlib import Path
 import os
@@ -61,14 +63,19 @@ def wait(creation, tries):
     sys.exit("Instagram container not ready")
 
 
-def check_recent(user, caption, is_reel):
+def recent(user):
     req = urllib.request.Request(
-        f"{API}/{user}/media?fields=media_type,caption&limit=50",
+        f"{API}/{user}/media?fields=id,media_type,caption,timestamp,permalink&limit=50",
         headers={"Authorization": "Bearer " + os.environ["IG_ACCESS_TOKEN"]},
     )
     data = request(req).get("data")
     if not isinstance(data, list):
         sys.exit("Cannot verify Instagram history")
+    return data
+
+
+def check_recent(user, caption, is_reel):
+    data = recent(user)
     kind = "VIDEO" if is_reel else "CAROUSEL_ALBUM"
     # A changed caption tail is not enough to safely retry the same story.
     lead = " ".join(caption.split())[:150]
@@ -79,12 +86,44 @@ def check_recent(user, caption, is_reel):
             sys.exit("Possible duplicate on Instagram. Review before retrying.")
 
 
+def confirmed(user, caption, is_reel, started):
+    kind = "VIDEO" if is_reel else "CAROUSEL_ALBUM"
+    matches = [item for item in recent(user)
+               if item.get("media_type") == kind and item.get("id")
+               and (item.get("caption") or "").split() == caption.split()
+               and started - 3 <= datetime.fromisoformat(item["timestamp"].replace("Z", "+00:00")).timestamp() <= time.time() + 3]
+    if len(matches) > 1:
+        sys.exit("Multiple Instagram matches. Review before retrying.")
+    if matches:
+        item = matches[0]
+        return {"media_id": item["id"], "permalink": item.get("permalink"),
+                "published_at": item["timestamp"], "verified_by": "instagram_history"}
+
+
+def finish(user, creation, caption, is_reel):
+    started = time.time()
+    try:
+        result = call(f"{user}/media_publish", creation_id=creation)
+        if isinstance(result, dict) and result.get("id"):
+            return {"media_id": result["id"]}
+    except (SystemExit, OSError, HTTPException, ValueError):
+        pass
+    # A failed response can arrive after publication. Only GET requests from here.
+    for delay in (5, 15, 30):
+        time.sleep(delay)
+        proof = confirmed(user, caption, is_reel, started)
+        if proof:
+            print("Confirmed via Instagram history", proof["media_id"])
+            return proof
+    sys.exit("No confirmed Instagram post. Do not resend automatically.")
+
+
 def reel(kit, base, user, caption):
     creation = call(f"{user}/media", media_type="REELS", video_url=f"{base}/reel.mp4", caption=caption, share_to_feed="false")["id"]
     wait(creation, 30)  # video takes longer than images
-    r = call(f"{user}/media_publish", creation_id=creation)
-    print("✔ published reel id", r["id"])
-    json.dump({"media_id": r["id"]}, open(os.path.join(kit, "reel.json"), "w"))
+    proof = finish(user, creation, caption, True)
+    (Path(kit) / "reel.json").write_text(json.dumps(proof))
+    print("Published reel", proof["media_id"])
 
 
 def main():
@@ -109,9 +148,9 @@ def main():
     r = call(f"{user}/media", media_type="CAROUSEL", children=",".join(children), caption=caption)
     creation = r["id"]
     wait(creation, 12)
-    r = call(f"{user}/media_publish", creation_id=creation)
-    print("✔ published media id", r["id"])
-    json.dump({"media_id": r["id"], "slides": len(slides)}, open(os.path.join(kit, "published.json"), "w"))  # run_slots.py skips a slot once this exists
+    proof = finish(user, creation, caption, False)
+    receipt.write_text(json.dumps(dict(proof, slides=len(slides))))
+    print("Published carousel", proof["media_id"])
 
 
 if __name__ == "__main__":
