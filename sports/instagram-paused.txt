@@ -1,1 +1,0 @@
-Instagram rejected publishing on 2026-12-15 (HTTP 403, code 4, subcode 2207051). Verify account status and prior posts before removing this file in Git.
