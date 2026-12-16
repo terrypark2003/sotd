@@ -1,0 +1,19 @@
+name: Instagram status (read only)
+
+# Run by hand: prints the publishing quota used and the latest posts. It only reads; nothing is posted.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read quota and latest posts
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python3 sports/ig_status.py
