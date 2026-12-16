@@ -228,7 +228,14 @@ def alltime_facts(table, pid, name, c, live_totals):
     cur = c.get(stat)
     if cur is None:
         return []
-    others = [(e["name"], live_totals.get(e.get("id"), e["total"])) for e in table["entries"] if e.get("id") != pid]
+    others = []
+    for e in table["entries"]:
+        if e.get("id") == pid:
+            continue
+        total = (live_totals.get(e.get("id")) or {}).get(stat)
+        if table["league"] == "nba" and e.get("active") and total is None:
+            return []  # stale totals can change both the target and rank
+        others.append((e["name"], e["total"] if total is None else total))
     rank = lambda total: 1 + sum(1 for _, t in others if t > total)
     cur_rank, size = rank(cur), len(table["entries"])
     for need in range(1, plausible(stat, c) + 1):
@@ -423,9 +430,7 @@ def build_milestones(previews, now, save_state=True, check_pending=True, leagues
             if t["league"] == league:
                 for e in t["entries"]:
                     if e.get("id") and e["id"] not in live_totals:
-                        c = get_career(league, e["id"])
-                        if c and c.get(t["stat"]) is not None:
-                            live_totals[e["id"]] = c[t["stat"]]
+                        live_totals[e["id"]] = get_career(league, e["id"])
         for g in games:
             when = when_label(g["start_utc"], LEAGUE[league]["sport"])
             for team, opp in ((g["home"], g["away"]), (g["away"], g["home"])):

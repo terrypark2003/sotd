@@ -595,6 +595,7 @@
     {
      "name": "Buddy Hield",
      "total": 2250,
+     "id": "2990984",
      "active": true
     },
     {
@@ -609,6 +610,7 @@
     {
      "name": "CJ McCollum",
      "total": 2205,
+     "id": "2490149",
      "active": true
     },
     {
@@ -618,16 +620,19 @@
     {
      "name": "Eric Gordon",
      "total": 2092,
+     "id": "3431",
      "active": true
     },
     {
      "name": "Tim Hardaway Jr.",
      "total": 2078,
+     "id": "2528210",
      "active": true
     },
     {
      "name": "Mike Conley",
      "total": 2000,
+     "id": "3195",
      "active": true
     },
     {
@@ -653,11 +658,13 @@
     {
      "name": "Kyrie Irving",
      "total": 1927,
+     "id": "6442",
      "active": true
     },
     {
      "name": "Donovan Mitchell",
      "total": 1892,
+     "id": "3908809",
      "active": true
     },
     {
@@ -688,6 +695,7 @@
     {
      "name": "Jrue Holiday",
      "total": 1763,
+     "id": "3995",
      "active": true
     },
     {
@@ -701,6 +709,7 @@
     {
      "name": "Kevin Love",
      "total": 1727,
+     "id": "3449",
      "active": true
     },
     {
@@ -712,6 +721,7 @@
     {
      "name": "Bradley Beal",
      "total": 1724,
+     "id": "6580",
      "active": true
     },
     {
@@ -833,6 +843,7 @@
     {
      "name": "Jrue Holiday",
      "total": 6862,
+     "id": "3995",
      "active": true
     },
     {
@@ -842,6 +853,7 @@
     {
      "name": "Mike Conley",
      "total": 6796,
+     "id": "3195",
      "active": true
     },
     {
@@ -1024,6 +1036,7 @@
     {
      "name": "Andre Drummond",
      "total": 11647,
+     "id": "6585",
      "active": true
     },
     {
@@ -1053,6 +1066,7 @@
     {
      "name": "DeAndre Jordan",
      "total": 10898,
+     "id": "3442",
      "active": true
     },
     {
@@ -1062,11 +1076,13 @@
     {
      "name": "Rudy Gobert",
      "total": 10787,
+     "id": "3032976",
      "active": true
     },
     {
      "name": "Nikola Vučević",
      "total": 10767,
+     "id": "6478",
      "active": true
     },
     {
