@@ -61,8 +61,25 @@ def wait(creation, tries):
     sys.exit("Instagram container not ready")
 
 
-def reel(kit, base, user):
-    caption = open(os.path.join(kit, "caption.txt")).read()
+def check_recent(user, caption, is_reel):
+    req = urllib.request.Request(
+        f"{API}/{user}/media?fields=media_type,caption&limit=50",
+        headers={"Authorization": "Bearer " + os.environ["IG_ACCESS_TOKEN"]},
+    )
+    data = request(req).get("data")
+    if not isinstance(data, list):
+        sys.exit("Cannot verify Instagram history")
+    kind = "VIDEO" if is_reel else "CAROUSEL_ALBUM"
+    # A changed caption tail is not enough to safely retry the same story.
+    lead = " ".join(caption.split())[:150]
+    if not lead:
+        sys.exit("Missing caption")
+    for item in data:
+        if item["media_type"] == kind and " ".join((item.get("caption") or "").split())[:150] == lead:
+            sys.exit("Possible duplicate on Instagram. Review before retrying.")
+
+
+def reel(kit, base, user, caption):
     creation = call(f"{user}/media", media_type="REELS", video_url=f"{base}/reel.mp4", caption=caption, share_to_feed="false")["id"]
     wait(creation, 30)  # video takes longer than images
     r = call(f"{user}/media_publish", creation_id=creation)
@@ -73,10 +90,15 @@ def reel(kit, base, user):
 def main():
     kit, base = sys.argv[1], sys.argv[2].rstrip("/")
     user = os.environ["IG_USER_ID"]
-    if "--reel" in sys.argv:
-        return reel(kit, base, user)
+    is_reel = "--reel" in sys.argv
+    receipt = Path(kit) / ("reel.json" if is_reel else "published.json")
+    if os.path.exists(PAUSE) or receipt.exists():
+        sys.exit("Publishing paused or already recorded")
+    caption = (Path(kit) / "caption.txt").read_text(encoding="utf8")
+    check_recent(user, caption, is_reel)
+    if is_reel:
+        return reel(kit, base, user, caption)
     slides = sorted(f for f in os.listdir(kit) if f.endswith(".jpg"))
-    caption = open(os.path.join(kit, "caption.txt")).read()
     if not slides:
         sys.exit("no slides in kit")
     children = []

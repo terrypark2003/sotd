@@ -91,3 +91,42 @@ class PublishTests(unittest.TestCase):
         with patch.object(publish, "request", return_value={"status_code": "IN_PROGRESS"}), patch("time.sleep"):
             with self.assertRaises(SystemExit):
                 publish.wait("mock", 1)
+
+    def test_recent_duplicate(self):
+        caption = "Record watch " * 20
+        for reel, kind in [(False, "CAROUSEL_ALBUM"), (True, "VIDEO")]:
+            data = {"data": [{"media_type": kind, "caption": caption.replace(" ", "  ") + "#extra"}]}
+            with patch.object(publish, "request", return_value=data), patch.object(publish, "call") as send:
+                with self.assertRaises(SystemExit):
+                    publish.check_recent("user", caption, reel)
+                send.assert_not_called()
+
+    def test_different_format_or_content(self):
+        data = {"data": [{"media_type": "CAROUSEL_ALBUM", "caption": "same"}]}
+        with patch.object(publish, "request", return_value=data) as get:
+            publish.check_recent("user", "same", True)
+            publish.check_recent("user", "other", False)
+            self.assertEqual(get.call_args.args[0].get_method(), "GET")
+
+    def test_failed_lookup(self):
+        with patch.object(publish, "request", return_value={"error": {}}):
+            with self.assertRaises(SystemExit):
+                publish.check_recent("user", "caption", False)
+
+    def test_uncertain_result_pauses(self):
+        out = self.root / "kit"
+        out.mkdir()
+        slots.subprocess.run.side_effect = [SimpleNamespace(returncode=c) for c in (0, 1)]
+        self.assertFalse(slots.publish("nba", out, True))
+        self.assertTrue(self.pause.exists())
+
+    def test_duplicate_stops_before_upload(self):
+        (self.root / "caption.txt").write_text("Same story")
+        (self.root / "01.jpg").touch()
+        data = {"data": [{"media_type": "CAROUSEL_ALBUM", "caption": "Same  story"}]}
+        with patch.object(sys, "argv", ["publish", str(self.root), "https://example.org"]), \
+                patch.object(publish, "request", return_value=data) as get, patch.object(publish, "call") as send:
+            with self.assertRaisesRegex(SystemExit, "Possible duplicate"):
+                publish.main()
+            get.assert_called_once()
+            send.assert_not_called()

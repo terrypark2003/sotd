@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 from config import BUILD, ROOT
 from live import watching
-from publish import LIMITED, PAUSE
+from publish import PAUSE
 
 # due = UTC hour. Football goes out in the European morning, US sports in the US morning.
 SLOTS = [
@@ -65,9 +65,9 @@ def publish(key, out, manual):
     result = carousel
     if not carousel and os.path.exists(os.path.join(post, "reel.mp4")):
         result = subprocess.run([*cmd, "--reel"]).returncode
-    if result == LIMITED:
+    if result:
         with open(PAUSE, "w", encoding="utf8") as f:
-            f.write("Instagram limited publishing. Verify account status and prior posts before removing this file in Git.\n")
+            f.write(f"Review Instagram history and account status for {key} before removing this file in Git.\n")
         commit("sports: pause Instagram publishing", PAUSE)
     if carousel:
         return False
@@ -94,14 +94,7 @@ def watch(minutes):
         elif not os.path.exists(os.path.join(out, "EMPTY")):
             print(f"▶ {key}", flush=True)
             if not publish(key, out, False):
-                if os.path.exists(os.path.join(POSTS, key, "published.json")):
-                    return True  # only an extra failed; retain the carousel receipt
-                # put the prediction back, drop the unposted folder, and stop: the next hourly run tries once more.
-                # Retrying every pass sent a refused post to Instagram 16 times in an hour.
-                subprocess.run(["git", "-C", ROOT, "checkout", "--", "sports/state"])
-                shutil.rmtree(os.path.join(POSTS, key), ignore_errors=True)
-                commit(f"sports: drop unposted {key}", os.path.join(POSTS, key))
-                return True
+                return True  # retain the kit and any successful receipt for review
         time.sleep(POLL)
     return failed
 
