@@ -416,7 +416,7 @@ def build_fact_kit(facts, now, out_dir, weekend=None, tz=KST, word="tonight", ca
             if odds:
                 out.append(f"   📊 Polymarket: {odds}")
     out += ["", "Follow to see the next one before it happens." if called else "We'll update the numbers on matchday. Follow along." if weekend else "Follow along. Tomorrow we tell you which ones fell.", ""]
-    tags = ["#RecordWatch", "#SportsStats", "#CalledIt" if called else "#WeekendFootball" if weekend else "#OnThisNight"]
+    tags = [f"#{cards.series(picked[0])}OfTheDay", "#SportsStats", "#CalledIt" if called else "#WeekendFootball" if weekend else "#OnThisNight"]
     for lg in LEAGUES:
         if any(f["league"] == lg["id"] for f in picked):
             tags += lg["tags"]

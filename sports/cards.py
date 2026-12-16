@@ -83,10 +83,16 @@ def split_headline(headline):
     return (m.group(1), None, m.group(2)) if m else (headline, None, "")
 
 
-def top_bar(d, left, right, ink):
-    d.text((M, 100), left, font=label(38, "SemiBold"), fill=ink, anchor="ls")
-    d.text((W - M, 100), right, font=label(38), fill=ink, anchor="rs")
-    d.rectangle((M, 124, W - M, 124 + BAR), fill=ink)
+def series(f):
+    return "Streak" if f["kind"] == "streak" else "Stat"
+
+
+def masthead(d, section, right, t):
+    d.text((M, 104), "SOTD", font=display(80), fill=t["ink"], anchor="ls")
+    d.polygon([(245, 105), (259, 105), (285, 36), (271, 36)], fill=t["figure"])
+    d.text((307, 94), section + " of the Day", font=label(37, "SemiBold"), fill=t["ink"], anchor="ls")
+    d.text((W - M, 94), right, font=fit(d, right, label, 34, 390, 22), fill=t["ink"], anchor="rs")
+    d.rectangle((M, 124, W - M, 124 + BAR), fill=t["ink"])
 
 
 def bottom_bar(d, ink, muted, right="Data: ESPN"):
@@ -178,6 +184,15 @@ def hero(im, d, t, f, picture, top, base, box, fig_max, cover=False):
         ff = display(size)
         d.text((M - 8, base - 14), figure, font=ff, fill=t["figure"], anchor="ls")
         fig_top = base - 14 - ink_top(d, figure, ff)
+        if not picture and f["kind"] == "streak" and "going for" in f["headline"] and figure.isdigit():
+            count = int(figure)
+            if 3 <= count <= 8 and fig_top < base - 165:
+                x = W - M - 448
+                d.text((x, base - 112), "WIN STREAK", font=label(30, "SemiBold"), fill=t["ink2"], anchor="ls")
+                step = 456 // count
+                for i in range(count):
+                    box = (x + step*i, base - 86, x + step*(i+1) - 8, base - 32)
+                    d.rectangle(box, fill=t["figure"] if i < count - 1 else None, outline=t["figure"], width=4)
         if not picture and f["kind"] == "alltime" and f["detail"].startswith("from tying"):
             ladder = fact_picture(f)
             if ladder and fig_top < base - 250 and d.textlength(figure, font=ff) < 490:
@@ -240,7 +255,7 @@ def fact_card(f, path, picture, league_name, theme="dark", pos="", last=False):
     t = THEMES[theme]
     im = Image.new("RGB", (W, H), t["bg"])
     d = ImageDraw.Draw(im)
-    top_bar(d, league_name, pos, t["ink"])
+    masthead(d, series(f), f"{league_name}  /  {pos}" if pos else league_name, t)
     extra = fact_picture(f)
     kind = extra and extra[0]
     base = 700 if extra else 760  # the fact's picture needs more room below than the row it replaces
@@ -332,7 +347,7 @@ def fact_cover(big, lead, picture, more, corner, path, theme="red"):
     t = THEMES[theme]
     im = Image.new("RGB", (W, H), t["bg"])
     d = ImageDraw.Draw(im)
-    top_bar(d, "Record watch", corner, t["ink"])
+    masthead(d, series(lead), corner, t)
     d.text((M, 236), big, font=display(84), fill=t["figure"], anchor="ls")
     base = 900
     phrase, detail = hero(im, d, t, lead, picture, 290, base, (560, 500), 500, cover=True)
