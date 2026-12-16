@@ -3,6 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
+from cards import fact_picture
 from milestones import alltime_facts
 
 
@@ -31,3 +32,10 @@ class RecordTests(unittest.TestCase):
             dict(name="Other", total=100), dict(name="Leader", total=105)])
         facts = alltime_facts(table, "1", "Player", {"points": 100}, {})
         self.assertEqual(facts[0]["target"], 105)
+
+    def test_comparison_shows_current_and_target(self):
+        table = dict(league="nba", title="NBA points", stat="points", entries=[
+            dict(name="Leader", total=26946), dict(name="Player", id="1", total=26940)])
+        fact, = alltime_facts(table, "1", "Player", {"points": 26940}, {})
+        self.assertEqual(fact_picture(fact), ("ladder", [
+            ("1st", "Leader", "26,946", False), ("2nd", "Player", "26,940", True)]))

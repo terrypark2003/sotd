@@ -142,7 +142,7 @@ def fact_picture(f):
     return None
 
 
-def hero(im, d, t, f, picture, top, base, box, fig_max):
+def hero(im, d, t, f, picture, top, base, box, fig_max, cover=False):
     """Name, then the giant figure and the picture standing on one heavy rule at `base`. Returns (phrase, detail)."""
     name, figure, phrase, detail = parts(f)
     name = name.upper()
@@ -178,6 +178,20 @@ def hero(im, d, t, f, picture, top, base, box, fig_max):
         ff = display(size)
         d.text((M - 8, base - 14), figure, font=ff, fill=t["figure"], anchor="ls")
         fig_top = base - 14 - ink_top(d, figure, ff)
+        if not picture and f["kind"] == "alltime" and f["detail"].startswith("from tying"):
+            ladder = fact_picture(f)
+            if ladder and fig_top < base - 250 and d.textlength(figure, font=ff) < 490:
+                target, current = ladder[1]
+                x = W - M - 350
+                if cover:
+                    for i, (title, value) in enumerate((("NOW", current[2]), ("TO TIE", target[2]))):
+                        y = base - 244 + 118 * i
+                        d.rectangle((x, y, W - M, y + 2), fill=t["rule"])
+                        d.text((x, y + 72), title, font=label(28, "SemiBold"), fill=t["ink2"], anchor="ls")
+                        d.text((W - M, y + 80), value, font=display(68), fill=t["ink"], anchor="rs")
+                else:
+                    d.text((W - M, base - 166), "TO TIE FOR", font=label(32, "SemiBold"), fill=t["ink2"], anchor="rs")
+                    d.text((W - M, base - 24), target[0].upper(), font=display(138), fill=t["ink"], anchor="rs")
     else:  # no number in this fact: the statement itself is the figure
         text = phrase.upper()
         size = min(400, int(room / 0.85))
@@ -233,7 +247,7 @@ def fact_card(f, path, picture, league_name, theme="dark", pos="", last=False):
     phrase, detail = hero(im, d, t, f, picture, 166, base, (440, 380 if extra else 420), 400 if extra else 480)
     if kind == "ladder":  # the rungs say who and how many; the line above only names the list
         m = re.search(r"on the (.+ list)", detail)
-        detail = m.group(1) if m else detail
+        detail = m.group(1).removesuffix(" list") if m else detail
 
     ctx = (f.get("context") or "").replace(" · ", ", ")
     when = (f.get("when") or "").title().replace(" Uk", " UK").replace(" Et", " ET").replace(" Pm", " PM").replace(" Am", " AM")
@@ -242,7 +256,7 @@ def fact_card(f, path, picture, league_name, theme="dark", pos="", last=False):
         rows.append(("Right now", ctx))
     if f.get("game"):
         rows.append((f["game"], "" if when == "Done" else when))
-    tall = {"form": 196, "cells": 150, "bar": 150, "ladder": 152, None: 0}[kind]
+    tall = {"form": 196, "cells": 150, "bar": 150, "ladder": 172, None: 0}[kind]
     block = H - 130 - 76 * len(rows) - tall
 
     y = phrase_block(d, t, phrase, base + 40, 124)
@@ -286,15 +300,15 @@ def fact_card(f, path, picture, league_name, theme="dark", pos="", last=False):
             d.rectangle((M, y + 84, W - M, y + 124), outline=t["ink"], width=3)
             d.rectangle((M, y + 84, M + int((W - 2 * M) * now / target), y + 124), fill=t["figure"])
     elif kind == "ladder":
-        for i, (rank, who, total, me) in enumerate(extra[1]):
-            yy = y + 76 * i
-            if i:
-                hairline(d, yy, t)
+        # Compare the current total on the left with the next player on the right.
+        width = (W - 2 * M - 64) // 2
+        d.rectangle((W // 2 - 1, y + 24, W // 2 + 1, y + tall - 22), fill=t["rule"])
+        for rank, who, total, me in extra[1]:
+            x = M if me else W // 2 + 32
             ink = t["figure"] if me else t["ink"]
-            d.text((M, yy + 56), rank, font=label(36, "SemiBold"), fill=ink, anchor="ls")
-            fw = fit(d, who.upper(), display, 48, W - 2 * M - 320, 30)
-            d.text((M + 130, yy + 58), who.upper(), font=fw, fill=ink, anchor="ls")
-            d.text((W - M, yy + 58), total, font=display(48), fill=ink, anchor="rs")
+            title = f"{rank.upper()}  /  {who.upper()}"
+            d.text((x, y + 55), title, font=fit(d, title, label, 30, width, 18), fill=t["ink2"], anchor="ls")
+            d.text((x, y + 148), total, font=display(88), fill=ink, anchor="ls")
     y += tall
     for i, (k, v) in enumerate(rows):
         if i or extra:
@@ -321,7 +335,7 @@ def fact_cover(big, lead, picture, more, corner, path, theme="red"):
     top_bar(d, "Record watch", corner, t["ink"])
     d.text((M, 236), big, font=display(84), fill=t["figure"], anchor="ls")
     base = 900
-    phrase, detail = hero(im, d, t, lead, picture, 290, base, (560, 500), 500)
+    phrase, detail = hero(im, d, t, lead, picture, 290, base, (560, 500), 500, cover=True)
     y = phrase_block(d, t, phrase, base + 40, 104)
     detail = re.sub(r" on the .+ list$", " all-time", detail)  # one line on the cover; the card names the list
     row = H - 130 - 76
@@ -332,11 +346,12 @@ def fact_cover(big, lead, picture, more, corner, path, theme="red"):
         y += 44
     hairline(d, row, t)
     right = W - M
-    if more:  # the swipe cue: a square arrow after the count
+    if more or lead.get("game"):
+        cue = f"{more} more inside" if more else "Swipe for details"
         d.rectangle((right - 44, row + 38, right - 8, row + 42), fill=t["ink"])
         d.polygon([(right - 14, row + 28), (right, row + 40), (right - 14, row + 52)], fill=t["ink"])
-        d.text((right - 60, row + 52), f"{more} more inside", font=label(36, "SemiBold"), fill=t["ink"], anchor="rs")
-        right -= 60 + d.textlength(f"{more} more inside", font=label(36, "SemiBold")) + 40
+        d.text((right - 60, row + 52), cue, font=label(36, "SemiBold"), fill=t["ink"], anchor="rs")
+        right -= 60 + d.textlength(cue, font=label(36, "SemiBold")) + 40
     game = lead.get("game") or (lead.get("context") if lead["kind"] == "achieved" else "") or ""
     d.text((M, row + 52), game, font=fit(d, game, label, 36, right - M, 24), fill=t["ink"], anchor="ls")
     hairline(d, row + 76, t)
