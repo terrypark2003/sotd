@@ -1,0 +1,37 @@
+﻿# 승인한 스퍼스 카드뉴스 한 건만 인스타그램으로 전송한다.
+name: SOTD single carousel 2026-12-16
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: sports-daily
+jobs:
+  carousel:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify account and submit one carousel
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        working-directory: sports
+        run: |
+          python - <<'PY'
+          import os, sys, urllib.request
+          import publish
+          user = os.environ["IG_USER_ID"]
+          req = urllib.request.Request(f"{publish.API}/{user}?fields=username", headers={"Authorization": "Bearer " + os.environ["IG_ACCESS_TOKEN"]})
+          if publish.request(req).get("username") != "sotd.sports":
+              sys.exit("Unexpected account")
+          print("Verified @sotd.sports", flush=True)
+          kit = "posts/2026-12-16-called"
+          if sorted(os.listdir(kit)) != ["01-cover.jpg", "02-wemby.jpg", "caption.txt"]:
+              sys.exit("Unexpected kit")
+          publish.PAUSE = kit + "/published.json"
+          base = "https://raw.githubusercontent.com/" + os.environ["GITHUB_REPOSITORY"] + "/" + os.environ["GITHUB_SHA"]
+          sys.argv = ["publish.py", kit, base + "/sports/" + kit]
+          publish.main()
+          PY
