@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 from config import BUILD, ROOT
 from live import watching
+from publish import LIMITED, PAUSE
 
 # due = UTC hour. Football goes out in the European morning, US sports in the US morning.
 SLOTS = [
@@ -49,7 +50,7 @@ def commit(msg, *paths):
 
 
 def publish(key, out, manual):
-    """Commit the kit to sports/posts/<key>/, post it everywhere, then commit the proof. False = the carousel did not go out."""
+    """Commit the kit to sports/posts/<key>/, post it everywhere, then commit the proof. False = at least one step failed."""
     post = os.path.join(POSTS, key)
     shutil.rmtree(post, ignore_errors=True)
     os.makedirs(post)
@@ -59,12 +60,18 @@ def publish(key, out, manual):
             shutil.copy(os.path.join(out, f), post)
     commit(f"sports: post {key}", post)  # Instagram fetches the images from the public raw URL
     url = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/{os.environ.get('GITHUB_REF_NAME', 'main')}/sports/posts/{key}"
-    if subprocess.run([sys.executable, os.path.join(HERE, "publish.py"), post, url]).returncode:
-        return False  # no published.json, so this is tried again
-    ok = True
-    # extras: a failure here turns the run red but never repeats the carousel
-    if os.path.exists(os.path.join(post, "reel.mp4")) and subprocess.run([sys.executable, os.path.join(HERE, "publish.py"), post, url, "--reel"]).returncode:
-        ok = False
+    cmd = [sys.executable, os.path.join(HERE, "publish.py"), post, url]
+    carousel = subprocess.run(cmd).returncode
+    result = carousel
+    if not carousel and os.path.exists(os.path.join(post, "reel.mp4")):
+        result = subprocess.run([*cmd, "--reel"]).returncode
+    if result == LIMITED:
+        with open(PAUSE, "w", encoding="utf8") as f:
+            f.write("Instagram limited publishing. Verify account status and prior posts before removing this file in Git.\n")
+        commit("sports: pause Instagram publishing", PAUSE)
+    if carousel:
+        return False
+    ok = result == 0
     if os.environ.get("THREADS_USER_ID") and os.environ.get("THREADS_ACCESS_TOKEN") and subprocess.run([sys.executable, os.path.join(HERE, "threads.py"), post, url]).returncode:
         ok = False
     commit(f"sports: posted {key}", post, *([] if manual or not os.path.isdir(os.path.join(ROOT, "sports", "state")) else [os.path.join(ROOT, "sports", "state")]))
@@ -87,6 +94,8 @@ def watch(minutes):
         elif not os.path.exists(os.path.join(out, "EMPTY")):
             print(f"▶ {key}", flush=True)
             if not publish(key, out, False):
+                if os.path.exists(os.path.join(POSTS, key, "published.json")):
+                    return True  # only an extra failed; retain the carousel receipt
                 # put the prediction back, drop the unposted folder, and stop: the next hourly run tries once more.
                 # Retrying every pass sent a refused post to Instagram 16 times in an hour.
                 subprocess.run(["git", "-C", ROOT, "checkout", "--", "sports/state"])
@@ -104,6 +113,8 @@ def main():
     ap.add_argument("--publish", action="store_true")
     ap.add_argument("--watch", type=int, default=0, help="after the slots, watch live games for this many minutes and post records as they fall (needs --publish)")
     args = ap.parse_args()
+    if args.publish and os.path.exists(PAUSE):
+        sys.exit("Instagram paused. Review instagram-paused.txt before resuming.")
     now = datetime.fromisoformat(args.now.replace("Z", "+00:00")) if args.now else datetime.now(timezone.utc)
     manual = bool(args.slot or args.now)
     failed = False
@@ -135,6 +146,8 @@ def main():
         if not (os.environ.get("IG_USER_ID") and os.environ.get("IG_ACCESS_TOKEN")):
             sys.exit("IG_USER_ID / IG_ACCESS_TOKEN are not set")
         if not publish(key, out, manual):
+            if os.path.exists(PAUSE):
+                sys.exit(1)
             failed = True
     if args.watch and args.publish and not manual:
         failed = watch(args.watch) or failed

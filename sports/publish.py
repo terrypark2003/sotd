@@ -10,6 +10,7 @@ Graph API only ingests carousel items by public URL, so the workflow commits the
 images first and passes that raw URL here.
 """
 import json
+from pathlib import Path
 import os
 import sys
 import time
@@ -20,25 +21,44 @@ import urllib.request
 API = "https://graph.facebook.com/v21.0"
 
 
+LIMITED = 75
+PAUSE = str(Path(__file__).with_name("instagram-paused.txt"))
+
+
 def call(path, **params):
+    if os.path.exists(PAUSE):
+        sys.exit("Instagram paused. Review instagram-paused.txt before resuming.")
     params["access_token"] = os.environ["IG_ACCESS_TOKEN"]
     req = urllib.request.Request(f"{API}/{path}", data=urllib.parse.urlencode(params).encode())
+    return request(req)
+
+
+def request(req):
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             return json.load(r)
-    except urllib.error.HTTPError as e:  # say why Instagram refused; the body never holds the token
-        sys.exit(f"Instagram API {path.split('/')[-1]} failed: HTTP {e.code} {e.read().decode(errors='replace')[:500]}")
+    except urllib.error.HTTPError as e:
+        try:
+            body = json.loads(e.read())
+        except ValueError:
+            body = {}
+        error = body.get("error") if isinstance(body, dict) else None
+        error = error if isinstance(error, dict) else {}
+        code, sub = error.get("code"), error.get("error_subcode")
+        print(f"Instagram HTTP {e.code}, code={code}, subcode={sub}", file=sys.stderr)
+        sys.exit(LIMITED if e.code == 429 or code == 4 or sub == 2207051 else 1)
 
 
 def wait(creation, tries):
     """Containers are processed asynchronously; wait until this one is ready."""
     for _ in range(tries):
-        st = json.load(urllib.request.urlopen(f"{API}/{creation}?fields=status_code&access_token={os.environ['IG_ACCESS_TOKEN']}"))
+        st = request(f"{API}/{creation}?fields=status_code&access_token={os.environ['IG_ACCESS_TOKEN']}")
         if st.get("status_code") == "FINISHED":
             return
         if st.get("status_code") == "ERROR":
             sys.exit(f"container error: {st}")
         time.sleep(10)
+    sys.exit("Instagram container not ready")
 
 
 def reel(kit, base, user):
