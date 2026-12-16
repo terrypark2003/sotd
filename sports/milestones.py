@@ -82,6 +82,8 @@ def career(league, pid, now):
                 if misses >= 3:
                     break
                 continue
+            if hits and misses:
+                return None  # a missing season inside a career can understate the total
             misses, hits = 0, hits + 1
             st = {s["name"]: s.get("value", 0) for c in d["splits"]["categories"] for s in c["stats"]}
             tot["goals"] += st.get("totalGoals", 0)
@@ -102,7 +104,8 @@ def career(league, pid, now):
 
     def num(v):
         try:
-            return float(str(v).split("-")[0].replace(",", ""))
+            text = str(v).replace(",", "")
+            return float(text if text.startswith("-") else text.split("-")[0])
         except (ValueError, AttributeError):
             return 0.0
 
@@ -127,7 +130,7 @@ def career(league, pid, now):
         out["avg"] = {k: v / gp for k, v in out.items()}
         return out
     if sport == "baseball":
-        b, p = row("career-batting"), row("career-pitching")
+        b, p = row("career-batting"), row("career-pitching") or row("pitching")
         if b:
             out.update({"homeRuns": num(b.get("HR")), "hits": num(b.get("H")), "games": num(b.get("GP"))})
         if p:
@@ -231,10 +234,14 @@ def alltime_facts(table, pid, name, c, live_totals):
     others = []
     for e in table["entries"]:
         if e.get("id") == pid:
+            if table["league"] == "epl" and cur < e["total"]:
+                return []
             continue
         total = (live_totals.get(e.get("id")) or {}).get(stat)
         if table["league"] == "nba" and e.get("active") and total is None:
             return []  # stale totals can change both the target and rank
+        if table["league"] == "epl" and total is not None and total < e["total"]:
+            total = None
         others.append((e["name"], e["total"] if total is None else total))
     rank = lambda total: 1 + sum(1 for _, t in others if t > total)
     cur_rank, size = rank(cur), len(table["entries"])
@@ -295,12 +302,36 @@ def race_facts(league, lead, pid, name):
     return []
 
 
+def competition_form(g, team_id):
+    source = LEAGUE[g["league"]]["source"]
+    season = season_year("soccer", kst(g["start_utc"]))
+    data = safe(f"https://site.api.espn.com/apis/site/v2/sports/{source}/teams/{team_id}/schedule?season={season}")
+    prior = [e for e in (data or {}).get("events", []) if e["date"] < g["start_utc"]
+             and e["competitions"][0]["status"]["type"]["completed"]]
+    form = ""
+    for event in sorted(prior, key=lambda e: e["date"]):
+        sides = event["competitions"][0]["competitors"]
+        own = next((c for c in sides if str(c["team"]["id"]) == str(team_id)), None)
+        if not own or len(sides) != 2:
+            return ""
+        if any(c.get("winner") for c in sides):
+            form += "W" if own.get("winner") else "L"
+        else:
+            scores = [(c.get("score") or {}).get("value") for c in sides]
+            if None in scores or scores[0] != scores[1]:
+                return ""
+            form += "D"
+    return form
+
+
 def streak_facts(g, team, table):
     out, name = [], team["short"]
-    form = team.get("form") or ""
+    soccer = LEAGUE[g["league"]]["sport"] == "soccer"
+    form = competition_form(g, team["id"]) if soccer else team.get("form") or ""
     m = re.match(r"(.)\1*", form[::-1])  # run at the most recent end
     n = len(m.group(0)) if m else 0
-    if n >= 3:
+    form = form[-5:]
+    if n >= 3 and len(form) == 5:
         ch = form[-1]
         if ch == "W":
             out.append({"kind": "streak", "priority": {3: 4, 4: 5}.get(n, 7), "headline": f"{name} going for {n + 1} straight wins", "detail": f"Last five: {form}", "context": "Win streak"})
@@ -309,7 +340,7 @@ def streak_facts(g, team, table):
         elif ch == "L" and n >= 4:
             out.append({"kind": "streak", "priority": 5, "headline": f"{name}: {n} straight losses", "detail": f"Does it end tonight? Last five: {form}", "context": "Losing streak"})
     st = table.get(str(team.get("id")))
-    if st and st.get("streak"):
+    if not soccer and st and st.get("streak"):
         m2 = re.match(r"([WL])(\d+)", st["streak"])
         if m2 and int(m2.group(2)) >= 4:
             k, n2 = m2.group(1), int(m2.group(2))
