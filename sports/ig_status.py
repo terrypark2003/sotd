@@ -20,9 +20,18 @@ def main():
         cfg = row.get("config") or {}
         print(f"Publishing quota: {row.get('quota_usage')} of {cfg.get('quota_total')} used in the last {cfg.get('quota_duration', 0) // 3600} hours")
     posts = recent(user)
-    print(f"Latest posts ({len(posts)} read):")
-    for item in posts[:5]:
-        print(f"  {item.get('timestamp')}  {item.get('media_type')}  {item.get('permalink')}")
+    # same kind of post with the same caption = the same post sent twice
+    groups = {}
+    for item in posts:
+        groups.setdefault((item.get("media_type"), " ".join((item.get("caption") or "").split())), []).append(item)
+    print(f"Posts ({len(posts)} read, newest first). DUP marks a caption that is posted more than once:")
+    for item in posts:
+        lines = [x.strip() for x in (item.get("caption") or "").splitlines() if x.strip()]
+        same = groups[(item.get("media_type"), " ".join((item.get("caption") or "").split()))]
+        mark = f"DUP x{len(same)}" if len(same) > 1 else "      "
+        print(f"  {mark}  {item.get('timestamp')}  {item.get('media_type')}  {item.get('permalink')}  {' / '.join(lines[:1] + lines[2:3])[:110]}")
+    extra = sum(len(g) - 1 for g in groups.values())
+    print(f"Duplicates: {extra} extra post(s) in {sum(len(g) > 1 for g in groups.values())} group(s)")
 
 
 if __name__ == "__main__":
