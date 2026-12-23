@@ -20,6 +20,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from approval import require
+
 API = "https://graph.facebook.com/v21.0"
 
 
@@ -128,6 +130,7 @@ def reel(kit, base, user, caption):
 
 def main():
     kit, base = sys.argv[1], sys.argv[2].rstrip("/")
+    require(kit)
     user = os.environ["IG_USER_ID"]
     is_reel = "--reel" in sys.argv
     receipt = Path(kit) / ("reel.json" if is_reel else "published.json")
