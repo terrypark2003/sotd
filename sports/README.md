@@ -60,7 +60,8 @@ python3 sports/daily.py --now 2026-12-07T06:00Z   # rebuild for a given moment (
 
 ## Posting schedule (hourly runner)
 
-`.github/workflows/sports-daily.yml` runs `sports/run_slots.py --publish` every hour at :17.
+`.github/workflows/sports-daily.yml` runs `sports/run_slots.py --stage` every hour at :17.
+It only makes **drafts**: nothing is posted until a person approves that exact draft (see Approval).
 Each league gets its own post, so more facts make it out than one combined carousel allowed.
 
 | Slot | Due (UTC) | Content |
@@ -75,13 +76,20 @@ Each league gets its own post, so more facts make it out than one combined carou
 | `nfl` | 16:00 | NFL: career passing, rushing and receiving milestones of active QB/RB/WR/TE with 2+ years, and team streaks |
 | `weekend` | Friday 16:00 | Saturday and Sunday football |
 
-A slot stays due for 5 hours and is done once `sports/posts/<date>-<slot>/published.json` exists, so
-a run GitHub drops is caught up an hour later and nothing posts twice. A slot with no facts is skipped.
+A slot stays due for 5 hours and is done once its draft folder `sports/posts/<date>-<slot>/` exists, so
+a run GitHub drops is caught up an hour later and nothing is drafted twice. A slot with no facts is skipped.
 Manual runs (`--slot` or `--now`) never write `sports/state/`.
+
+### Approval
+
+The run log prints each draft's approval code, a fingerprint of its caption, images and video (`python3 sports/approval.py <folder>`
+prints it again). To post, run the workflow by hand with `post` = the folder name and `approve` = the code. `publish.py` and
+`threads.py` check the code themselves, so a changed file, another draft's code or no code posts nothing. A draft's new predictions
+are saved only when it is posted. Drafts are committed, so they are visible in this public repo before approval.
 
 ### Reel and Threads
 
-After a slot's carousel is published, the runner also posts:
+After an approved carousel is published, the runner also posts:
 
 - a Reel: `sports/reel.py` joins the cover and the first four cards into a silent 13 second 9:16 `reel.mp4` (needs ffmpeg), and `publish.py --reel` posts it.
 - a Threads carousel: `sports/threads.py`, only when the `THREADS_USER_ID` and `THREADS_ACCESS_TOKEN` secrets are set. The text is a 500-byte cut of the caption and the league goes in as the topic tag. `--dry-run` prints the text and image URLs. The workflow input `threads_only` posts one existing `sports/posts/<folder>` to Threads and nothing else.
@@ -92,5 +100,5 @@ If either fails the run goes red, but the carousel is already marked published a
 
 Each saved prediction keeps the player's total before the game, the ESPN event id and the start time. After its slots, a scheduled
 run stays up for 55 minutes (`run_slots.py --watch 55`) and looks at the box scores of predicted games every 150 seconds
-(`sports/live.py`). When total-before + this game reaches the target, a "JUST NOW" post goes out and the prediction leaves the
+(`sports/live.py`). When total-before + this game reaches the target, a "JUST NOW" draft is made and the prediction leaves the
 state file, so the next day's "Called it" post only carries what the live watch missed. Covers soccer and NBA box scores.

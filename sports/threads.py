@@ -16,6 +16,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from approval import require
+
 API = "https://graph.threads.net/v1.0"
 LIMIT = 500
 
@@ -68,6 +70,7 @@ def main():
         return
     if not urls:
         sys.exit("no slides in kit")
+    require(kit)
     user = os.environ["THREADS_USER_ID"]
     extra = {"topic_tag": tag} if tag else {}
     if len(urls) == 1:  # a carousel needs at least two items

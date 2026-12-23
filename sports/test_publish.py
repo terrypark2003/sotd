@@ -10,8 +10,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.error import HTTPError
 
+import approval
 import publish
 import run_slots as slots
+import threads
 
 
 class PublishTests(unittest.TestCase):
@@ -23,7 +25,8 @@ class PublishTests(unittest.TestCase):
         for p in (patch.object(slots, "PAUSE", str(self.pause)),
                   patch.object(publish, "PAUSE", str(self.pause)),
                   patch.object(slots, "POSTS", tmp.name),
-                  patch.object(slots, "BUILD", tmp.name),
+                  patch.object(slots, "BUILD", str(self.root / "build")),
+                  patch.object(slots, "STATE", str(self.root / "state.json")),
                   patch.dict(os.environ, {"IG_ACCESS_TOKEN": "test", "IG_USER_ID": "test",
                                           "GITHUB_REPOSITORY": "test", "THREADS_USER_ID": ""}),
                   patch.object(slots, "commit"), patch.object(slots.subprocess, "run")):
@@ -38,54 +41,82 @@ class PublishTests(unittest.TestCase):
                 publish.call("user/media_publish")
             self.assertEqual(stop.exception.code, expected)
 
-    def test_stop_and_stay_paused(self):
-        run = slots.subprocess.run
-        run.return_value.returncode = 0
-        with patch.object(sys, "argv", ["run", "--publish", "--now", "2026-12-15T16:00Z"]), patch.object(slots, "publish", return_value=False) as post:
-            self.pause.touch()
-            with self.assertRaises(SystemExit):
-                slots.main()
-            post.assert_not_called()
+    def draft(self, key="nba", video=True):
+        kit = self.root / key
+        kit.mkdir()
+        (kit / "caption.txt").write_text("Same story\nline two\n#tag")
+        (kit / "01.jpg").write_bytes(b"image")
+        if video:
+            (kit / "reel.mp4").write_bytes(b"video")
+        return kit
+
+    def approve(self, kit):
+        return patch.dict(os.environ, {"SOTD_APPROVED": approval.code(kit)})
+
+    def test_paused_never_posts(self):
+        kit = self.draft()
+        self.pause.touch()
+        with self.approve(kit), patch.object(sys, "argv", ["run", "--post", "nba"]), self.assertRaises(SystemExit):
+            slots.main()
+        slots.subprocess.run.assert_not_called()
+
+    def test_posted_draft_never_reposts(self):
+        kit = self.draft()
+        (kit / "published.json").touch()
+        with self.approve(kit), patch.object(sys, "argv", ["run", "--post", "nba"]), self.assertRaisesRegex(SystemExit, "Already posted"):
+            slots.main()
+        slots.subprocess.run.assert_not_called()
+
+    def test_no_or_stale_approval_never_posts(self):
+        kit = self.draft()
+        with self.approve(self.draft("other")), self.assertRaisesRegex(SystemExit, "Not approved"):
+            slots.publish("nba")
+        with patch.dict(os.environ, {"SOTD_APPROVED": ""}), self.assertRaisesRegex(SystemExit, "Not approved"):
+            slots.publish("nba")
+        for name in ("caption.txt", "01.jpg", "reel.mp4"):
+            with self.approve(kit):
+                (kit / name).write_bytes(b"changed\nline two\n" + name.encode())
+                for send in (lambda: slots.publish("nba"), publish.main, threads.main):
+                    with patch.object(sys, "argv", ["x", str(kit), "https://example.org"]), self.assertRaisesRegex(SystemExit, "Not approved"):
+                        send()
+        slots.subprocess.run.assert_not_called()
+
+    def test_hourly_run_only_drafts(self):
+        def build(cmd, **kw):
+            if "--out" in cmd:
+                out = Path(cmd[cmd.index("--out") + 1])
+                out.mkdir(parents=True)
+                (out / "caption.txt").write_text("c")
+                (out / "01.jpg").touch()
+                Path(slots.STATE).write_text('[{"pid": "new"}]')
+            self.assertNotIn("publish.py", " ".join(cmd))
+            self.assertNotIn("threads.py", " ".join(cmd))
+            return SimpleNamespace(returncode=0)
+        slots.subprocess.run.side_effect = build
+        with patch.object(sys, "argv", ["run", "--stage", "--slot", "nba", "--now", "2026-12-15T16:00Z"]), self.assertRaises(SystemExit) as stop:
+            slots.main()
+        self.assertEqual(stop.exception.code, 0)
+        kit = self.root / "2026-12-15-nba"
+        self.assertEqual(slots.rows(), [])  # the prediction waits in the draft
+        with self.approve(kit):
+            slots.subprocess.run.side_effect = None
+            slots.subprocess.run.return_value.returncode = 0
+            self.assertTrue(slots.publish(kit.name))
+        self.assertEqual(slots.rows(), [{"pid": "new"}])
 
     def test_carousel_and_reel_limit(self):
-        out = self.root / "kit"
-        out.mkdir()
-        (out / "reel.mp4").touch()
-        for key, codes in [("carousel", [0, 75]), ("reel", [0, 0, 75])]:
+        for key, codes in [("carousel", [75]), ("reel", [0, 75])]:
             slots.subprocess.run.side_effect = [SimpleNamespace(returncode=c) for c in codes]
-            self.assertFalse(slots.publish(key, out, True))
-            self.assertTrue(self.pause.exists())
+            with self.approve(self.draft(key)):
+                self.assertFalse(slots.publish(key))
             slots.commit.assert_any_call("sports: pause Instagram publishing", str(self.pause))
             self.pause.unlink()
 
-    def test_live_keep_receipt(self):
-        slots.subprocess.run.return_value.returncode = 0
-        def extra_failed(key, out, manual):
-            Path(out).mkdir()
-            (Path(out) / "published.json").touch()
-            return False
-        with patch.object(slots, "watching", return_value=True), patch.object(slots, "publish", extra_failed):
-            self.assertTrue(slots.watch(1))
-        self.assertTrue(list(self.root.glob("*/published.json")))
-
-    def test_limit_stops_remaining_slots(self):
-        def refused(*args):
-            self.pause.touch()
-            return False
-        slots.subprocess.run.return_value.returncode = 0
-        with patch.object(sys, "argv", ["run", "--publish", "--now", "2026-12-15T16:00Z"]), patch.object(slots, "publish", side_effect=refused) as post:
-            with self.assertRaises(SystemExit) as stop:
-                slots.main()
-            self.assertEqual(stop.exception.code, 1)
-            post.assert_called_once()
-
     def test_success(self):
-        out = self.root / "kit"
-        out.mkdir()
-        (out / "reel.mp4").touch()
         slots.subprocess.run.return_value.returncode = 0
-        self.assertTrue(slots.publish("nba", out, True))
-        self.assertEqual(slots.subprocess.run.call_count, 3)
+        with self.approve(self.draft()):
+            self.assertTrue(slots.publish("nba"))
+        self.assertEqual(slots.subprocess.run.call_count, 2)
         self.assertFalse(self.pause.exists())
 
     def test_unfinished_container(self):
@@ -114,18 +145,11 @@ class PublishTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 publish.check_recent("user", "caption", False)
 
-    def test_uncertain_result_pauses(self):
-        out = self.root / "kit"
-        out.mkdir()
-        slots.subprocess.run.side_effect = [SimpleNamespace(returncode=c) for c in (0, 1)]
-        self.assertFalse(slots.publish("nba", out, True))
-        self.assertTrue(self.pause.exists())
-
     def test_duplicate_stops_before_upload(self):
         (self.root / "caption.txt").write_text("Same story")
         (self.root / "01.jpg").touch()
         data = {"data": [{"media_type": "CAROUSEL_ALBUM", "caption": "Same  story"}]}
-        with patch.object(sys, "argv", ["publish", str(self.root), "https://example.org"]), \
+        with self.approve(self.root), patch.object(sys, "argv", ["publish", str(self.root), "https://example.org"]), \
                 patch.object(publish, "request", return_value=data) as get, patch.object(publish, "call") as send:
             with self.assertRaisesRegex(SystemExit, "Possible duplicate"):
                 publish.main()
@@ -139,7 +163,7 @@ class PublishTests(unittest.TestCase):
         (self.root / "01.jpg").touch()
         (self.root / "02.jpg").touch()
         responses = [{"id": "1"}, {"id": "2"}, {"id": "album"}, SystemExit(75)]
-        with patch.object(sys, "argv", ["publish", str(self.root), "https://example.org"]), \
+        with self.approve(self.root), patch.object(sys, "argv", ["publish", str(self.root), "https://example.org"]), \
                 patch.object(publish, "call", side_effect=responses) as send, patch.object(publish, "wait"), \
                 patch.object(publish, "request", side_effect=[{"data": []}, {"data": []}, {"data": [item]}]), \
                 patch("time.sleep"), patch("time.time", return_value=1797396295):

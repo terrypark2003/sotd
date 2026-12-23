@@ -1,6 +1,7 @@
 name: SOTD posts (Record Watch)
 
-# Every hour, sports/run_slots.py posts whatever is due and not yet posted to @sotd.sports:
+# Every hour, sports/run_slots.py drafts whatever is due. It never posts by itself: a person approves a
+# draft, and a manual run with `post` and `approve` (the draft's code) posts exactly that draft.
 #   09:00 UTC Champions League · 16:00 UTC NFL
 #   10:00 UTC Premier League · 11:00 La Liga · 12:00 Ligue 1 · 14:00 MLB · 15:00 NBA
 #   13:00 UTC "called it" (saved predictions that came true) · Friday 16:00 UTC "this weekend" football
@@ -23,13 +24,19 @@ on:
       threads_only:
         description: "Threads test: post this existing folder under sports/posts (e.g. 2026-12-10) to Threads only. Nothing else runs"
         default: ""
-      publish:
-        description: "Publish to Instagram"
+      post:
+        description: "Post one approved draft: its folder under sports/posts (e.g. 2026-12-23-nba). Nothing else runs"
+        default: ""
+      approve:
+        description: "The approval code of the draft named in post or threads_only"
+        default: ""
+      stage:
+        description: "Save what is built as drafts that wait for approval"
         type: choice
         options: ["false", "true"]
         default: "false"
       watch:
-        description: "After posting, watch live games for 55 minutes like a scheduled run (needs publish, slot due and no time)"
+        description: "Then watch live games for 55 minutes and draft records as they fall (needs stage, slot due and no time)"
         type: choice
         options: ["false", "true"]
         default: "false"
@@ -50,24 +57,30 @@ jobs:
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
       THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}           # optional: also post to Threads when both are set
       THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+      SOTD_APPROVED: ${{ github.event.inputs.approve }}       # posting is refused unless this matches the draft
+      POST_KEY: ${{ github.event.inputs.post }}
       SOTD_NO_ODDS: "1"                               # Polymarket odds line in caption: off (delete this line to turn on)
     steps:
       - uses: actions/checkout@v4
-      - name: Build and post what is due
+      - name: Draft what is due, or post one approved draft
         run: |
           pip install --quiet pillow
           # ffmpeg is for the Reel; without it the carousel still goes out
           command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; } || echo "::warning::ffmpeg could not be installed, no Reel this run"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$POST_KEY" ]; then
+            python3 sports/run_slots.py --post "$POST_KEY"
+            exit 0
+          fi
           if [ -n "${{ github.event.inputs.threads_only }}" ]; then
             python3 sports/threads.py "sports/posts/${{ github.event.inputs.threads_only }}" "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/sports/posts/${{ github.event.inputs.threads_only }}"
             exit 0
           fi
           args=""
           # manual runs with a slot or a time never write sports/state (run_slots.py handles that)
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.publish }}" = "true" ]; then args="$args --publish"; fi
-          # scheduled runs then watch live games until the next hourly run and post a predicted record the moment it falls
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.stage }}" = "true" ]; then args="$args --stage"; fi
+          # scheduled runs then watch live games until the next hourly run and draft a post the moment a predicted record falls
           # (a manual run with watch=true does the same: it stands in for a scheduled run GitHub did not start)
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.watch }}" = "true" ]; then args="$args --watch 55"; fi
           if [ -n "${{ github.event.inputs.slot }}" ] && [ "${{ github.event.inputs.slot }}" != "due" ]; then args="$args --slot ${{ github.event.inputs.slot }}"; fi
