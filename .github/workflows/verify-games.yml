@@ -1,0 +1,39 @@
+name: Collect and cross-check games (read only)
+
+# Reads finished games and compares them with a second source. Uses no account secrets and posts nothing.
+on:
+  schedule:
+    - cron: "41 9 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "ESPN days, e.g. 2026-12-19 2026-12-20. Empty = the last three days"
+        default: ""
+  pull_request:
+    paths: ["sports/**", ".github/workflows/verify-games.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests
+        run: |
+          pip install --quiet pillow
+          cd sports && python3 -m unittest
+      - name: Collect and compare
+        env:
+          DAYS: ${{ github.event.inputs.days }}
+        run: |
+          set -o pipefail
+          python3 sports/verify.py $DAYS | tee result.txt
+          { echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-games-${{ github.run_id }}
+          retention-days: 30
+          path: sports/build/verified.json

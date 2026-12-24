@@ -80,6 +80,13 @@ A slot stays due for 5 hours and is done once its draft folder `sports/posts/<da
 a run GitHub drops is caught up an hour later and nothing is drafted twice. A slot with no facts is skipped.
 Manual runs (`--slot` or `--now`) never write `sports/state/`.
 
+### Cross-check
+
+`python3 sports/verify.py [YYYY-MM-DD ...]` collects finished NBA, Premier League, La Liga and Champions League games from ESPN and
+compares them with a second source. `sports/build/verified.json` marks each game `verified`, `mismatch` or `pending` and lists which
+fields were confirmed, differ, or exist only at ESPN. `postgame.py` builds cards for `verified` games only.
+`.github/workflows/verify-games.yml` runs it every day and keeps the file as an artifact; it reads only and has no account secrets.
+
 ### Approval
 
 The run log prints each draft's approval code, a fingerprint of its caption, images and video (`python3 sports/approval.py <folder>`
