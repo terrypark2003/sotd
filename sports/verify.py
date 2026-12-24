@@ -151,24 +151,32 @@ def box_total(gid):
     return [total["home"], total["away"]]
 
 
-def sportsdb(url):
-    """The free key allows 30 requests a minute, shared by everyone on this address: go slowly, and wait out one refusal."""
-    time.sleep(2.1)
-    try:
-        return get_json(url).get("event") or []
-    except urllib.error.HTTPError as e:
-        if e.code != 429:
-            raise
-        time.sleep(60)
-        return get_json(url).get("event") or []
+def sportsdb(url, waits):
+    """The free key allows 30 requests a minute, shared by everyone on this address: go slowly and wait out refusals
+    (`waits` = seconds still to be used for that, one list for the whole run). None = still refused."""
+    while True:
+        time.sleep(2.1)
+        try:
+            return get_json(url).get("event") or []
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                raise
+            if not waits:
+                return None
+            time.sleep(waits.pop())
 
 
 def nba(games):
     back, rows = {plain(v): k for k, v in ALIAS.items() if v == "LA Clippers"}, []
+    waits = [60] * 5
     for g in games:
         home, away = (back.get(plain(t["name"]), t["name"]) for t in (g["home"], g["away"]))
         q = urllib.parse.quote(f"{home} vs {away}".replace(" ", "_"))
-        for e in sportsdb(SPORTSDB.format(e=q, d=g["start_utc"][:10])):
+        events = sportsdb(SPORTSDB.format(e=q, d=g["start_utc"][:10]), waits)
+        if events is None:  # keep what is confirmed so far; the rest stays pending until the next run
+            print("  ! thesportsdb.com: request limit reached, remaining NBA games stay pending")
+            break
+        for e in events:
             if e["strStatus"] in ("FT", "AOT") and e["intHomeScore"] is not None:
                 rows.append((e["strHomeTeam"], e["strAwayTeam"], datetime.fromisoformat(e["dateEvent"]).date(), [int(e["intHomeScore"]), int(e["intAwayScore"])]))
     by_id = {g["id"]: g for g in games}

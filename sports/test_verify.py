@@ -8,6 +8,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 import verify
 
@@ -49,6 +50,20 @@ class VerifyTests(unittest.TestCase):
             with patch.dict(verify.SECOND, {"ucl": unittest.mock.Mock(**second)}):
                 verify.verify([self.game])
             self.assertEqual(self.game["check"]["status"], "pending")
+
+    def test_request_limit_keeps_confirmed_games(self):
+        def nba(i, home):
+            return {"id": i, "league": "nba", "sport": "basketball", "start_utc": "2026-12-23T00:00Z",
+                    "home": {"name": home, "score": "109"}, "away": {"name": "Toronto Raptors", "score": "102"}}
+        games = [nba("1", "Washington Wizards"), nba("2", "Miami Heat")]
+        hit = {"event": [{"strStatus": "FT", "intHomeScore": "109", "intAwayScore": "102", "dateEvent": "2026-12-23",
+                          "strHomeTeam": "Washington Wizards", "strAwayTeam": "Toronto Raptors"}]}
+        limit = HTTPError("mock", 429, "", {}, None)
+        with patch.object(verify, "get_json", side_effect=[limit, hit] + [limit] * 5) as get, patch.object(verify.time, "sleep"), \
+                patch.object(verify, "box_total", return_value=[109, 102]):
+            verify.verify(games)
+        self.assertEqual([g["check"]["status"] for g in games], ["verified", "pending"])
+        self.assertEqual(get.call_count, 7)
 
     def test_cards_refuse_unverified(self):
         with tempfile.TemporaryDirectory() as tmp:
