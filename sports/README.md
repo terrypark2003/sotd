@@ -85,7 +85,8 @@ Manual runs (`--slot` or `--now`) never write `sports/state/`.
 `python3 sports/verify.py [YYYY-MM-DD ...]` collects finished NBA, Premier League, La Liga and Champions League games from ESPN and
 compares them with a second source. `sports/build/verified.json` marks each game `verified`, `mismatch` or `pending` and lists which
 fields were confirmed, differ, or exist only at ESPN. `postgame.py` builds cards for `verified` games only.
-`.github/workflows/verify-games.yml` runs it every day and keeps the file as an artifact; it reads only and has no account secrets.
+`.github/workflows/verify-games.yml` runs it by hand only and keeps the file as an artifact; it reads only and has no account secrets.
+Champions League scorers, La Liga scorers and NBA player stats have no second source here: check them by eye before use.
 
 ### Approval
 

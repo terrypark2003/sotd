@@ -12,8 +12,8 @@ from urllib.error import HTTPError
 
 import verify
 
-GAME = {"id": "1", "league": "ucl", "sport": "soccer", "start_utc": "2026-12-08T20:00Z",
-        "home": {"name": "Bayern Munich", "score": "1", "stats": {}}, "away": {"name": "Atlético Madrid", "score": "1", "stats": {}},
+GAME = {"id": "1", "league": "epl", "sport": "soccer", "start_utc": "2026-12-08T20:00Z",
+        "home": {"name": "AFC Bournemouth", "score": "1", "stats": {}}, "away": {"name": "Atlético Madrid", "score": "1", "stats": {}},
         "goals": [{"player": "Luka Jovic", "minute": "45'+2'", "own_goal": False}, {"player": "Zini", "minute": "66'", "own_goal": True}]}
 OTHER = {"score": [1, 1], "goals": [("Luka Jović", 45, False), ("Zini", 67, True)]}
 
@@ -40,14 +40,14 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual((c["status"], c["confirmed"], c["disputed"], c["unchecked"]), ("verified", ["score", "shots"], ["fouls"], ["scorers"]))
 
     def test_names_and_day(self):
-        rows = [("Bayern München", "Atleti", date(2026, 12, 8), "hit")]
+        rows = [("Bournemouth", "Ath Madrid", date(2026, 12, 8), "hit")]
         self.assertEqual(verify.find([self.game], rows), {"1": "hit"})
-        self.assertEqual(verify.find([self.game], [("Atleti", "Bayern München", date(2026, 12, 8), "reversed")]), {})
-        self.assertEqual(verify.find([self.game], [("Bayern München", "Atleti", date(2026, 11, 8), "old")]), {})
+        self.assertEqual(verify.find([self.game], [("Ath Madrid", "Bournemouth", date(2026, 12, 8), "reversed")]), {})
+        self.assertEqual(verify.find([self.game], [("Bournemouth", "Ath Madrid", date(2026, 11, 8), "old")]), {})
 
     def test_missing_or_broken_source_is_pending(self):
         for second in ({"return_value": {}}, {"side_effect": OSError("down")}):
-            with patch.dict(verify.SECOND, {"ucl": unittest.mock.Mock(**second)}):
+            with patch.dict(verify.SECOND, {"epl": unittest.mock.Mock(**second)}):
                 verify.verify([self.game])
             self.assertEqual(self.game["check"]["status"], "pending")
 

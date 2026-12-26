@@ -1,9 +1,8 @@
 name: Collect and cross-check games (read only)
 
-# Reads finished games and compares them with a second source. Uses no account secrets and posts nothing.
+# Run by hand only: reads finished games and compares them with a second source. Uses no account secrets and posts nothing.
+# On a pull request it runs the tests and reads no outside data.
 on:
-  schedule:
-    - cron: "41 9 * * *"
   workflow_dispatch:
     inputs:
       days:
@@ -26,6 +25,7 @@ jobs:
           pip install --quiet pillow
           cd sports && python3 -m unittest
       - name: Collect and compare
+        if: github.event_name == 'workflow_dispatch'
         env:
           DAYS: ${{ github.event.inputs.days }}
         run: |
@@ -33,6 +33,7 @@ jobs:
           python3 sports/verify.py $DAYS | tee result.txt
           { echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: verified-games-${{ github.run_id }}
           retention-days: 30

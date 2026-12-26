@@ -27,21 +27,20 @@ from config import BUILD, ESPN, LEAGUES
 from fetch import get_json, normalize, parse_dt
 
 PL = "https://footballapi.pulselive.com/football/fixtures"
-UEFA = "https://match.uefa.com/v5/matches?competitionId=1&fromDate={a}&toDate={b}&limit=100&offset=0&order=ASC"
 LALIGA = "https://www.football-data.co.uk/mmz4281/{season}/SP1.csv"  # only the match columns are read
 SPORTSDB = "https://www.thesportsdb.com/api/v1/json/123/searchevents.php?e={e}&d={d}"  # 123 = its public free key
-SOURCE = {"epl": "premierleague.com", "ucl": "uefa.com", "laliga": "football-data.co.uk", "nba": "thesportsdb.com"}
+SOURCE = {"epl": "premierleague.com", "ucl": "thesportsdb.com", "laliga": "football-data.co.uk", "nba": "thesportsdb.com"}
 
 # the second source's team name → ESPN's
 ALIAS = {
     "Bournemouth": "AFC Bournemouth",
     "Ath Bilbao": "Athletic Club", "Ath Madrid": "Atlético Madrid", "Betis": "Real Betis", "Celta": "Celta Vigo", "Espanol": "Espanyol",
     "La Coruna": "Deportivo", "Santander": "Racing Santander", "Sociedad": "Real Sociedad", "Vallecano": "Rayo Vallecano",
-    "Atleti": "Atlético Madrid", "B. Dortmund": "Borussia Dortmund", "Bayern München": "Bayern Munich", "Feyenoord": "Feyenoord Rotterdam",
-    "Inter": "Internazionale", "LASK": "LASK Linz", "Leipzig": "RB Leipzig", "Man City": "Manchester City", "Man Utd": "Manchester United",
-    "PSV": "PSV Eindhoven", "Paris": "Paris Saint-Germain", "Porto": "FC Porto", "Roma": "AS Roma", "S. Bratislava": "Slovan Bratislava",
-    "Sabah": "Sabah FK", "Shakhtar": "Shakhtar Donetsk", "Slavia Praha": "Slavia Prague", "Stuttgart": "VfB Stuttgart", "Viking": "Viking FK",
-    "Los Angeles Clippers": "LA Clippers",
+}
+SPORTSDB_NAME = {  # ESPN's team name → thesportsdb.com's
+    "LA Clippers": "Los Angeles Clippers",
+    "AS Roma": "Roma", "FC Porto": "Porto", "Feyenoord Rotterdam": "Feyenoord", "Internazionale": "Inter Milan", "LASK Linz": "LASK",
+    "Sabah FK": "Sabah Baku", "VfB Stuttgart": "Stuttgart", "Viking FK": "Viking",
 }
 LALIGA_STATS = {"shots": ("totalShots", "HS", "AS"), "shots on target": ("shotsOnTarget", "HST", "AST"),
                 "corners": ("wonCorners", "HC", "AC"), "fouls": ("foulsCommitted", "HF", "AF")}
@@ -115,16 +114,6 @@ def epl(games):
     return out
 
 
-def ucl(games):
-    days = sorted(parse_dt(g["start_utc"]).date() for g in games)
-    rows = [(m["homeTeam"]["internationalName"], m["awayTeam"]["internationalName"], parse_dt(m["kickOffTime"]["dateTime"][:16] + "Z").date(), m)
-            for m in get_json(UEFA.format(a=days[0], b=days[-1])) if m["status"] == "FINISHED"]
-    return {gid: {"score": [m["score"]["total"]["home"], m["score"]["total"]["away"]],
-                  "goals": [(s["player"]["internationalName"], s["time"]["minute"], "OWN" in (s.get("goalType") or ""))
-                            for s in (m.get("playerEvents") or {}).get("scorers", [])]}
-            for gid, m in find(games, rows).items()}
-
-
 def laliga(games):
     first = min(parse_dt(g["start_utc"]) for g in games)
     y = first.year - (first.month < 7)
@@ -166,22 +155,30 @@ def sportsdb(url, waits):
             time.sleep(waits.pop())
 
 
-def nba(games):
-    back, rows = {plain(v): k for k, v in ALIAS.items() if v == "LA Clippers"}, []
-    waits = [60] * 5
+def sportsdb_scores(games):
+    """{ESPN id: [home, away]}, one request per game."""
+    waits, out = [60] * 5, {}
     for g in games:
-        home, away = (back.get(plain(t["name"]), t["name"]) for t in (g["home"], g["away"]))
+        home, away = (SPORTSDB_NAME.get(t["name"], t["name"]) for t in (g["home"], g["away"]))
         q = urllib.parse.quote(f"{home} vs {away}".replace(" ", "_"))
         events = sportsdb(SPORTSDB.format(e=q, d=g["start_utc"][:10]), waits)
         if events is None:  # keep what is confirmed so far; the rest stays pending until the next run
-            print("  ! thesportsdb.com: request limit reached, remaining NBA games stay pending")
+            print("  ! thesportsdb.com: request limit reached, remaining games stay pending")
             break
         for e in events:
-            if e["strStatus"] in ("FT", "AOT") and e["intHomeScore"] is not None:
-                rows.append((e["strHomeTeam"], e["strAwayTeam"], datetime.fromisoformat(e["dateEvent"]).date(), [int(e["intHomeScore"]), int(e["intAwayScore"])]))
+            if e["strStatus"] in ("FT", "AOT") and e["intHomeScore"] is not None and (plain(e["strHomeTeam"]), plain(e["strAwayTeam"])) == (plain(home), plain(away)):
+                out[g["id"]] = [int(e["intHomeScore"]), int(e["intAwayScore"])]
+    return out
+
+
+def ucl(games):
+    return {gid: {"score": s, "goals": None} for gid, s in sportsdb_scores(games).items()}
+
+
+def nba(games):
     by_id = {g["id"]: g for g in games}
     return {gid: {"score": s, "stats": {"box score total": ([int(by_id[gid]["home"]["score"]), int(by_id[gid]["away"]["score"])], box_total(gid))}}
-            for gid, s in find(games, rows).items()}
+            for gid, s in sportsdb_scores(games).items()}
 
 
 SECOND = {"nba": nba, "epl": epl, "laliga": laliga, "ucl": ucl}
