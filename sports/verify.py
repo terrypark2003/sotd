@@ -146,7 +146,8 @@ def sportsdb(url, waits):
     while True:
         time.sleep(2.1)
         try:
-            return get_json(url).get("event") or []
+            d = get_json(url)
+            return d.get("event") or d.get("events") or []  # a search answers "event", a day "events"
         except urllib.error.HTTPError as e:
             if e.code != 429:
                 raise
