@@ -1,5 +1,5 @@
 # 종료 경기 한 건으로 SOTD 결과 표지와 선수 또는 경기 흐름 카드를 만든다.
-"""python sports/postgame.py games.json EVENT_ID OUTPUT_FOLDER"""
+"""python sports/postgame.py sports/build/verified.json EVENT_ID OUTPUT_FOLDER   (only games verify.py marked verified)"""
 import json
 import sys
 from datetime import datetime
@@ -144,4 +144,8 @@ if __name__ == "__main__":
     source, event, folder = sys.argv[1:]
     games = json.loads(Path(source).read_text(encoding="utf8"))["results"]
     game, = [g for g in games if str(g["id"]) == event]
+    check = game.get("check") or {}
+    if check.get("status") != "verified":
+        sys.exit(f"Not verified ({check.get('status', 'never checked')}). Run sports/verify.py and use its verified.json.")
+    print("Only ESPN has, check by eye:", ", ".join(check["unchecked"]) or "nothing")
     build(game, Path(folder))
