@@ -47,7 +47,11 @@ def second(event):
     """The final table at thesportsdb.com. Majors are listed by round, so the last day is asked first and tables of single rounds are skipped."""
     waits, name = [60], set(plain(event["name"]).split())
     for day in dict.fromkeys((event["endDate"][:10], event["date"][:10])):
-        for e in sportsdb(DAY.format(d=day), waits) or []:
+        events = sportsdb(DAY.format(d=day), waits)
+        if events is None:
+            print("  ! thesportsdb.com: request limit reached, try again in a few minutes")
+            break
+        for e in events:
             other = set(plain(re.sub(r"Final Round|\d{4}", "", e["strEvent"])).split())
             if not re.search(r"Round \d", e["strEvent"]) and (other <= name or name <= other) and table(e.get("strResult")):
                 return table(e["strResult"])
