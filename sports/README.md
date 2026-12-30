@@ -88,6 +88,10 @@ fields were confirmed, differ, or exist only at ESPN. `postgame.py` builds cards
 `.github/workflows/verify-games.yml` runs it by hand only and keeps the file as an artifact; it reads only and has no account secrets.
 Champions League scorers, La Liga scorers and NBA player stats have no second source here: check them by eye before use.
 
+`python3 sports/golf.py YYYY-MM-DD` (any day of a finished PGA Tour tournament, by hand only) does the same for golf: it compares about
+the top 10 with thesportsdb.com, score to par and round by round, and writes `sports/build/golf.json`. Play-off holes are left out, as in
+the official result. Hole scores, shot distances and lower places have no second source: check them by eye.
+
 ### Approval
 
 The run log prints each draft's approval code, a fingerprint of its caption, images and video (`python3 sports/approval.py <folder>`
